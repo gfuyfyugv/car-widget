@@ -261,3 +261,9 @@ main{padding-top:8px}
 .dialog p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 .dialog-foot{display:flex;gap:10px;margin-top:24px}
 .dialog-foot .btn{flex:1}
+
+/* App 内嵌模式：桌面小组件入口 */
+.hidden{display:none!important}
+.app-only{margin:18px 0 2px;padding:16px;background:rgba(41,151,255,.08);border:.5px solid rgba(41,151,255,.28);border-radius:14px}
+.btn-block{width:100%;display:block}
+.app-only small{display:block;margin-top:10px;font-size:11px;color:var(--muted);line-height:1.55}
