@@ -236,11 +236,16 @@
 
   function humanStatus(e, group) {
     var v = stateText(e);
+    var low = v.toLowerCase();
     var devClass = e.attributes && e.attributes.device_class;
-    if (devClass === 'lock') return v === 'locked' ? '已上锁' : (v === 'unlocked' ? '已解锁' : v);
-    if (devClass === 'door' || devClass === 'opening') return v === 'closed' ? '已关闭' : (v === 'open' ? '已打开' : v);
-    if (v === 'on') return '开启';
-    if (v === 'off') return '关闭';
+    if (devClass === 'lock') return low === 'locked' ? '已上锁' : (low === 'unlocked' ? '已解锁' : v);
+    if (group === 'door' || group === 'window' || group === 'trunk' || group === 'hood' || group === 'sunroof'
+        || devClass === 'door' || devClass === 'opening') {
+      if (low === 'off' || low === 'closed' || low === 'close') return '已关闭';
+      if (low === 'on' || low === 'open' || low === 'opened') return '已打开';
+    }
+    if (low === 'on') return '开启';
+    if (low === 'off') return '关闭';
     return v;
   }
 
@@ -286,7 +291,9 @@
       var val = match ? stateText(match) : '--';
       var num = match ? numberFrom(match) : NaN;
       node.querySelector('.tp-val').textContent = val;
-      node.className = 'tire ' + (isNaN(num) ? '' : (num >= 200 && num <= 280 ? 'ok' : 'warn'));
+      // 保留 .tp-fl/.tp-fr/.tp-rl/.tp-rr 定位类，否则四个胎压卡会全部叠在左上角
+      node.classList.remove('ok', 'warn', 'bad');
+      if (!isNaN(num)) node.classList.add(num >= 200 && num <= 280 ? 'ok' : 'warn');
     });
   }
 
@@ -425,10 +432,13 @@
   }
 
   function openSettings() {
-    // App 内嵌模式：交回原生配置页管理地址与令牌
-    if (APP && window.CarNative && window.CarNative.openSettings) {
-      window.CarNative.openSettings();
-      return;
+    // App 内嵌模式：从原生读取已保存的地址与令牌，设置直接在网页弹层里完成
+    if (APP && window.CarNative && window.CarNative.getConfig) {
+      try {
+        var nativeCfg = JSON.parse(window.CarNative.getConfig() || '{}');
+        settings.url = nativeCfg.url || '';
+        settings.token = nativeCfg.token || '';
+      } catch (e) { /* 桥接不可用时沿用本地值 */ }
     }
     $('cfgUrl').value = settings.url;
     $('cfgToken').value = settings.token;
@@ -454,6 +464,17 @@
   }
 
   function init() {
+    if (APP) {
+      var appOnly = $('appOnly');
+      if (appOnly) appOnly.classList.remove('hidden');
+      var demoBtn = $('btnDemo');
+      if (demoBtn) demoBtn.style.display = 'none';
+      var addBtn = $('btnAddWidgetApp');
+      if (addBtn) addBtn.addEventListener('click', function () {
+        if (window.CarNative && window.CarNative.addWidget) window.CarNative.addWidget();
+        else toast('请在 Android App 内使用');
+      });
+    }
     $('btnRefresh').addEventListener('click', load);
     $('btnSettings').addEventListener('click', openSettings);
     $('btnCloseSettings').addEventListener('click', function () { $('settingsMask').classList.add('hidden'); });
@@ -471,6 +492,9 @@
       settings.groups = parseKeywords($('cfgKeywords').value);
       demo = false;
       saveSettings();
+      if (APP && window.CarNative && window.CarNative.saveConfig) {
+        window.CarNative.saveConfig($('cfgUrl').value.trim(), $('cfgToken').value.trim());
+      }
       $('settingsMask').classList.add('hidden');
       load();
     });
