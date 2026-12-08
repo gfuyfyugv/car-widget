@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF0D1117">
+    android:background="#FF000000">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,26 +14,49 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_name"
-            android:textColor="#FFFFFFFF"
-            android:textSize="22sp"
+            android:textColor="#FFF5F5F7"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="22dp"
             android:text="@string/config_intro"
-            android:textColor="#FF9AA7B4"
-            android:textSize="14sp"
-            android:lineSpacingExtra="4dp" />
+            android:textColor="#FF86868B"
+            android:textSize="13sp"
+            android:lineSpacingExtra="5dp" />
+
+        <!-- 最醒目：一键添加到桌面 -->
+        <Button
+            android:id="@+id/btnAddWidget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="52dp"
+            android:text="@string/add_widget"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:backgroundTint="#FF0071E3"
+            android:textColor="#FFFFFFFF" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="18dp"
+            android:text="@string/add_widget_hint"
+            android:textColor="#FF6E6E73"
+            android:textSize="11sp"
+            android:lineSpacingExtra="3dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Home Assistant 地址"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp" />
+            android:textColor="#FFF5F5F7"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/edUrl"
@@ -41,17 +64,18 @@
             android:layout_height="wrap_content"
             android:hint="@string/hint_url"
             android:inputType="textUri"
-            android:textColor="#FFFFFFFF"
-            android:textColorHint="#FF6B7684"
-            android:backgroundTint="#FF4AA8FF" />
+            android:textColor="#FFF5F5F7"
+            android:textColorHint="#FF6E6E73"
+            android:backgroundTint="#FF2997FF" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="长期访问令牌"
-            android:textColor="#FFFFFFFF"
-            android:textSize="14sp" />
+            android:textColor="#FFF5F5F7"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/edToken"
@@ -59,30 +83,34 @@
             android:layout_height="wrap_content"
             android:hint="@string/hint_token"
             android:inputType="textPassword"
-            android:textColor="#FFFFFFFF"
-            android:textColorHint="#FF6B7684"
-            android:backgroundTint="#FF4AA8FF" />
+            android:textColor="#FFF5F5F7"
+            android:textColorHint="#FF6E6E73"
+            android:backgroundTint="#FF2997FF" />
 
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="@string/save" />
+            android:text="@string/save"
+            android:backgroundTint="#FF1D1D1F"
+            android:textColor="#FFF5F5F7" />
 
         <Button
             android:id="@+id/btnRefresh"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/refresh_now" />
+            android:text="@string/refresh_now"
+            android:backgroundTint="#FF1D1D1F"
+            android:textColor="#FFF5F5F7" />
 
         <TextView
             android:id="@+id/msg"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:textColor="#FF4AA8FF"
+            android:textColor="#FF2997FF"
             android:textSize="14sp"
             android:lineSpacingExtra="4dp" />
 
