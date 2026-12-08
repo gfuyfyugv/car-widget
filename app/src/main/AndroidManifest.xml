@@ -22,10 +22,10 @@
             </intent-filter>
         </activity>
 
-        <!-- 设置页：从主页齿轮进入 -->
+        <!-- 兼容旧图标/最近任务：一进入就中转到 MainActivity，不再显示表单 -->
         <activity
             android:name=".ConfigActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/settings_title" />
 
         <!-- 桌面小组件（含 vivo 原子组件标识） -->
