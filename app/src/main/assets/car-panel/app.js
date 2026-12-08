@@ -1,0 +1,509 @@
+/* 个人车控面板 - 仅连接用户自己的 Home Assistant
+ * 所有请求同源或通过用户配置的 HA 地址，令牌只存 localStorage。
+ */
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'carPanel.settings.v1';
+  var DEFAULT_GROUPS = {
+    range: ['续航', '续驶', 'range_value', 'remaining_range'],
+    fuel: ['油量', '燃油', '电量', 'fuel_level', 'battery_level', 'soc'],
+    mileage: ['总里程', '里程', 'odometer', 'mileage'],
+    consumption: ['油耗', 'consumption'],
+    lock: ['车锁', '门锁', '车门锁', 'door_lock'],
+    door: ['车门'],
+    window: ['车窗'],
+    trunk: ['后备厢', '尾门', '后备箱'],
+    hood: ['机盖', '引擎盖'],
+    engine: ['发动机状态', '发动机'],
+    climate: ['空调状态', '空调'],
+    sunroof: ['天窗'],
+    location: ['车辆位置', '位置', 'location']
+  };
+
+  var DEFAULT_SETTINGS = {
+    url: '',
+    token: '',
+    carName: '艾瑞泽8 PRO',
+    readOnly: false,
+    experimental: false,
+    groups: null
+  };
+
+  var settings = loadSettings();
+  var states = [];
+  var demo = false;
+  var lastOk = 0;
+  var pendingAction = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  // App 内嵌模式：WebView 通过本地代理访问 HA，令牌由原生注入，页面无需令牌
+  var APP = /(?:^|[?&])app=1(?:&|$)/.test(location.search);
+
+  function loadSettings() {
+    var fromFile = (typeof window.CAR_PANEL_CONFIG === 'object' && window.CAR_PANEL_CONFIG) || {};
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      var saved = raw ? JSON.parse(raw) : {};
+      var merged = {};
+      Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
+        var fileVal = Object.prototype.hasOwnProperty.call(fromFile, k) ? fromFile[k] : DEFAULT_SETTINGS[k];
+        merged[k] = Object.prototype.hasOwnProperty.call(saved, k) ? saved[k] : fileVal;
+      });
+      return merged;
+    } catch (e) {
+      return Object.assign({}, DEFAULT_SETTINGS, fromFile);
+    }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  function groups() {
+    if (settings.groups && typeof settings.groups === 'object') return settings.groups;
+    return DEFAULT_GROUPS;
+  }
+
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+  }
+
+  function setPill(text, cls) {
+    var el = $('statusPill');
+    el.textContent = text;
+    el.className = 'pill ' + cls;
+  }
+
+  function normalizeUrl(u) {
+    u = (u || '').trim().replace(/\/+$/, '');
+    if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u;
+    return u;
+  }
+
+  function api(path, options) {
+    var base = APP ? '' : (normalizeUrl(settings.url) || (location.protocol + '//' + location.host));
+    if (!APP && !settings.token) return Promise.reject(new Error('未配置 HA 令牌'));
+    var headers = { 'Content-Type': 'application/json' };
+    if (!APP) headers['Authorization'] = 'Bearer ' + settings.token;
+    if (options && options.headers) {
+      Object.keys(options.headers).forEach(function (k) { headers[k] = options.headers[k]; });
+    }
+    var opts = Object.assign({ method: 'GET', headers: headers }, options || {});
+    opts.headers = headers;
+    return fetch(base + path, opts).then(function (r) {
+      if (r.status === 401) throw new Error('令牌无效或已过期');
+      if (r.status === 404) throw new Error('接口不存在，请检查 HA 地址');
+      if (!r.ok) throw new Error('请求失败 HTTP ' + r.status);
+      var ct = r.headers.get('content-type') || '';
+      return ct.indexOf('json') >= 0 ? r.json() : r.text();
+    });
+  }
+
+  function safeText(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function friendly(e) {
+    return (e.attributes && e.attributes.friendly_name) || e.entity_id || '';
+  }
+
+  function stateText(e) {
+    if (!e) return '--';
+    var v = e.state;
+    if (v == null || v === 'unknown' || v === 'unavailable') return '--';
+    return String(v);
+  }
+
+  function findByKeywords(keys) {
+    keys = keys || [];
+    var lower = keys.map(function (k) { return String(k).toLowerCase(); });
+    return states.filter(function (e) {
+      var hay = (friendly(e) + ' ' + e.entity_id).toLowerCase();
+      for (var i = 0; i < lower.length; i++) {
+        if (hay.indexOf(lower[i]) >= 0) return true;
+      }
+      return false;
+    });
+  }
+
+  function firstBy(group) {
+    var list = findByKeywords(groups()[group]);
+    return list.length ? list[0] : null;
+  }
+
+  function withUnit(e, suffix) {
+    var v = stateText(e);
+    if (v === '--') return v;
+    var u = (e.attributes && e.attributes.unit_of_measurement) || '';
+    if (suffix && !u) u = suffix;
+    return v + (u ? ' ' + u : '');
+  }
+
+  function numberFrom(e) {
+    var v = stateText(e);
+    if (v === '--') return NaN;
+    var n = parseFloat(v);
+    return isNaN(n) ? NaN : n;
+  }
+
+  /* ===== 图标 ===== */
+  var ICONS = {
+    lock: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z" fill="currentColor"/></svg>',
+    door: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm3 2v14h10V5H7zm6 8a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill="currentColor"/></svg>',
+    window: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 4h18v14H3V4zm2 2v10h5V6H5zm7 0v10h5V6h-5z" fill="currentColor"/></svg>',
+    trunk: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 13l2-6a2 2 0 012-1h10a2 2 0 012 1l2 6v2H3v-2zm2 4h14v4H5v-4z" fill="currentColor"/></svg>',
+    hood: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 10l8-5 8 5v2H4v-2zm2 4h12v6H6v-6z" fill="currentColor"/></svg>',
+    engine: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 8h3V6a2 2 0 012-2h6a2 2 0 012 2v2h3a1 1 0 011 1v6a1 1 0 01-1 1h-1v2h-2v-2H9v2H7v-2H6a1 1 0 01-1-1V9a1 1 0 01-1-1zm5 0h6V6H9v2z" fill="currentColor"/></svg>',
+    climate: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3a9 9 0 00-9 9h3a6 6 0 016-6V3zm9 9a9 9 0 00-9-9v3a6 6 0 016 6h3zM3 14h3a6 6 0 006 6v-3a9 9 0 01-9-3zm15-2a4 4 0 100 8 4 4 0 000-8z" fill="currentColor"/></svg>',
+    sunroof: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4a8 8 0 018 8H4a8 8 0 018-8zm0 2a6 6 0 00-5.7 4h11.4A6 6 0 0012 6zm-9 9h18v3H3v-3z" fill="currentColor"/></svg>',
+    find: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 11h3l4-7v16l-4-7H3v-2zm12.5 1a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zm-2.5-9v2.1a7 7 0 010 13.8V21a9 9 0 000-18z" fill="currentColor"/></svg>',
+    lockQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z" fill="currentColor"/></svg>',
+    climateQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a9 9 0 00-9 9h3a6 6 0 016-6V3zm9 9a9 9 0 00-9-9v3a6 6 0 016 6h3zM3 14h3a6 6 0 006 6v-3a9 9 0 01-9-3zm15-2a4 4 0 100 8 4 4 0 000-8z" fill="currentColor"/></svg>'
+  };
+
+  /* ===== 概览 ===== */
+  function renderOverview() {
+    $('heroModel').textContent = settings.carName || '艾瑞泽8 PRO';
+    var range = firstBy('range');
+    var mileage = firstBy('mileage');
+    var fuel = firstBy('fuel');
+    var cons = firstBy('consumption');
+    var loc = firstBy('location');
+    var lock = firstBy('lock');
+
+    $('rangeValue').textContent = stateText(range);
+    var ru = (range && range.attributes && range.attributes.unit_of_measurement) || 'km';
+    $('rangeUnit').textContent = '续航 ' + ru;
+    $('mileageValue').textContent = withUnit(mileage);
+    $('fuelValue').textContent = withUnit(fuel, '%');
+    $('consumptionValue').textContent = withUnit(cons);
+
+    // 油量仪表盘
+    var fuelNum = numberFrom(fuel);
+    var pct = fuelNum;
+    if (!isNaN(fuelNum) && fuelNum > 100) pct = NaN; // 若是剩余公里数则不当百分比
+    if (!isNaN(pct) && pct >= 0 && pct <= 100) {
+      $('gaugeBar').style.strokeDashoffset = String(314 - 314 * pct / 100);
+    } else {
+      $('gaugeBar').style.strokeDashoffset = '314';
+    }
+
+    // 位置
+    var locText = stateText(loc);
+    $('locationText').textContent = (locText !== '--' && !/^-?\d/.test(locText)) ? safeText(locText) : '';
+
+    // 车锁徽章
+    var lockEl = $('heroLock');
+    var lv = stateText(lock).toLowerCase();
+    var lockCls = (lock && lock.attributes && lock.attributes.device_class === 'lock');
+    if (lockCls || /lock/.test(lock ? lock.entity_id : '')) {
+      if (lv === 'locked') { lockEl.textContent = '已上锁'; lockEl.className = 'hero-lock'; }
+      else if (lv === 'unlocked') { lockEl.textContent = '已解锁'; lockEl.className = 'hero-lock warn'; }
+      else { lockEl.textContent = stateText(lock); lockEl.className = 'hero-lock'; }
+    } else {
+      lockEl.textContent = stateText(lock) !== '--' ? stateText(lock) : '--';
+      lockEl.className = 'hero-lock';
+    }
+
+    if (lastOk) {
+      var d = new Date(lastOk);
+      $('updateTime').textContent = '更新于 ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    } else if (!demo) {
+      $('updateTime').textContent = '尚无数据';
+    }
+  }
+
+  var STATUS_GROUPS = ['lock', 'door', 'window', 'trunk', 'hood', 'engine', 'climate', 'sunroof'];
+  var STATUS_LABELS = {
+    lock: '车锁', door: '车门', window: '车窗', trunk: '后备厢',
+    hood: '机盖', engine: '发动机', climate: '空调', sunroof: '天窗'
+  };
+
+  function statusClass(e) {
+    if (!e) return 'value-na';
+    var v = String(e.state).toLowerCase();
+    if (v === 'locked' || v === 'off' || v === 'closed' || v === 'normal' || v === 'ok') return 'value-ok';
+    if (v === 'unlocked' || v === 'on' || v === 'open' || v === 'opened') return 'value-warn';
+    return 'value-na';
+  }
+
+  function humanStatus(e, group) {
+    var v = stateText(e);
+    var devClass = e.attributes && e.attributes.device_class;
+    if (devClass === 'lock') return v === 'locked' ? '已上锁' : (v === 'unlocked' ? '已解锁' : v);
+    if (devClass === 'door' || devClass === 'opening') return v === 'closed' ? '已关闭' : (v === 'open' ? '已打开' : v);
+    if (v === 'on') return '开启';
+    if (v === 'off') return '关闭';
+    return v;
+  }
+
+  function renderStatus() {
+    var html = '';
+    var abnormal = 0;
+    STATUS_GROUPS.forEach(function (g) {
+      var e = firstBy(g);
+      if (!e) return;
+      var cls = statusClass(e);
+      if (cls === 'value-warn' || cls === 'value-bad') abnormal++;
+      html += '<div class="status-item">' +
+        '<span class="status-ico">' + (ICONS[g] || ICONS.engine) + '</span>' +
+        '<span class="status-meta"><span class="status-label">' + STATUS_LABELS[g] + '</span>' +
+        '<span class="status-value ' + cls + '">' + safeText(humanStatus(e, g)) + '</span></span>' +
+        '</div>';
+    });
+    $('statusGrid').innerHTML = html || '<div class="status-item" style="grid-column:1/-1"><span class="status-meta"><span class="status-value value-na">未发现车况实体，请检查关键词设置</span></span></div>';
+    var health = $('healthValue');
+    if (!html) { health.textContent = '--'; health.className = 'hs-val value-na'; }
+    else if (abnormal > 0) { health.textContent = abnormal + ' 项注意'; health.className = 'hs-val value-warn'; }
+    else { health.textContent = '正常'; health.className = 'hs-val value-ok'; }
+  }
+
+  function renderTires() {
+    var all = findByKeywords(['胎压', '胎温', '轮胎', 'tyre', 'tire']);
+    var posKeys = [
+      { sel: '.tp-fl', k: ['左前', '前左', 'fl', 'front_left'] },
+      { sel: '.tp-fr', k: ['右前', '前右', 'fr', 'front_right'] },
+      { sel: '.tp-rl', k: ['左后', '后左', 'rl', 'rear_left'] },
+      { sel: '.tp-rr', k: ['右后', '后右', 'rr', 'rear_right'] }
+    ];
+    posKeys.forEach(function (item) {
+      var node = document.querySelector('#tireCard ' + item.sel);
+      if (!node) return;
+      var match = null;
+      for (var i = 0; i < item.k.length && !match; i++) {
+        var kk = item.k[i].toLowerCase();
+        match = all.find(function (e) {
+          return (friendly(e) + ' ' + e.entity_id).toLowerCase().indexOf(kk) >= 0;
+        });
+      }
+      var val = match ? stateText(match) : '--';
+      var num = match ? numberFrom(match) : NaN;
+      node.querySelector('.tp-val').textContent = val;
+      node.className = 'tire ' + (isNaN(num) ? '' : (num >= 200 && num <= 280 ? 'ok' : 'warn'));
+    });
+  }
+
+  function controlDefs() {
+    var defs = [];
+    var locks = states.filter(function (e) { return e.entity_id.indexOf('lock.') === 0; });
+    locks.forEach(function (e) {
+      defs.push({
+        id: e.entity_id, label: (e.state === 'locked' ? '解锁' : '上锁'),
+        domain: 'lock', service: e.state === 'locked' ? 'unlock' : 'lock',
+        entity: e.entity_id, experimental: false, quick: true, icon: ICONS.lockQuick,
+        active: e.state === 'locked'
+      });
+    });
+    var buttons = states.filter(function (e) { return e.entity_id.indexOf('button.') === 0; });
+    buttons.forEach(function (e) {
+      var n = friendly(e);
+      if (/寻车|闪灯|鸣笛|喇叭|find/i.test(n + ' ' + e.entity_id)) {
+        defs.push({
+          id: e.entity_id, label: '闪灯鸣笛', domain: 'button', service: 'press',
+          entity: e.entity_id, experimental: false, quick: true, icon: ICONS.find
+        });
+      }
+    });
+    var covers = states.filter(function (e) { return e.entity_id.indexOf('cover.') === 0; });
+    covers.forEach(function (e) {
+      var open = e.state === 'open';
+      defs.push({
+        id: e.entity_id, label: safeText(friendly(e)) + (open ? '（关）' : '（开）'),
+        domain: 'cover', service: open ? 'close_cover' : 'open_cover',
+        entity: e.entity_id, experimental: true, quick: false, icon: ICONS.window
+      });
+    });
+    var climates = states.filter(function (e) { return e.entity_id.indexOf('climate.') === 0; });
+    climates.forEach(function (e) {
+      var on = e.state === 'on' || e.state === 'cool' || e.state === 'heat';
+      defs.push({
+        id: e.entity_id, label: '空调' + (on ? '关闭' : '开启'),
+        domain: 'climate', service: on ? 'turn_off' : 'turn_on',
+        entity: e.entity_id, experimental: true, quick: true, icon: ICONS.climateQuick, active: on
+      });
+    });
+    return defs;
+  }
+
+  function bindActionNodes(container) {
+    container.querySelectorAll('[data-action]').forEach(function (node) {
+      node.addEventListener('click', function () {
+        var def = controlDefs().find(function (x) { return x.id === node.getAttribute('data-action'); });
+        if (def) askConfirm(def);
+      });
+    });
+  }
+
+  function renderQuick() {
+    if (settings.readOnly) {
+      $('quickGrid').innerHTML = '';
+      return;
+    }
+    var defs = controlDefs().filter(function (d) { return d.quick && (settings.experimental || !d.experimental); }).slice(0, 4);
+    if (!defs.length) { $('quickGrid').innerHTML = ''; return; }
+    $('quickGrid').innerHTML = defs.map(function (d) {
+      return '<div class="quick ' + (d.experimental ? 'experimental' : '') + (d.active ? ' active' : '') + '" data-action="' + safeText(d.id) + '">' +
+        '<span class="quick-ico">' + (d.icon || ICONS.engine) + '</span>' +
+        '<span class="quick-label">' + safeText(d.label) + '</span></div>';
+    }).join('');
+    bindActionNodes($('quickGrid'));
+  }
+
+  function renderControls() {
+    if (settings.readOnly) {
+      $('controlGrid').innerHTML = '<div class="status-item" style="grid-column:1/-1"><span class="status-meta"><span class="status-label">只读模式已开启</span><span class="status-value value-na">到设置中开启控制</span></span></div>';
+      $('controlNote').textContent = '';
+      return;
+    }
+    var defs = controlDefs().filter(function (d) { return settings.experimental || !d.experimental; });
+    $('controlNote').textContent = settings.experimental ? '含实验功能，谨慎操作' : '';
+    if (!defs.length) {
+      $('controlGrid').innerHTML = '<div class="status-item" style="grid-column:1/-1"><span class="status-meta"><span class="status-value value-na">未发现可控制实体，检查集成配置</span></span></div>';
+      return;
+    }
+    $('controlGrid').innerHTML = defs.map(function (d) {
+      return '<button class="btn ' + (d.experimental ? 'btn-experimental' : '') + '" data-action="' + safeText(d.id) + '">' +
+        (d.icon || '') + '<span>' + safeText(d.label) + '</span></button>';
+    }).join('');
+    bindActionNodes($('controlGrid'));
+  }
+
+  function renderAll() {
+    renderOverview();
+    renderStatus();
+    renderTires();
+    renderQuick();
+    renderControls();
+  }
+
+  function askConfirm(def) {
+    pendingAction = def;
+    $('confirmText').textContent = '将向你的 Home Assistant 发送：' + def.label + '（' + def.entity + '）。请确认车辆周围安全。';
+    $('confirmMask').classList.remove('hidden');
+  }
+
+  function doAction() {
+    if (!pendingAction) return;
+    var d = pendingAction;
+    pendingAction = null;
+    $('confirmMask').classList.add('hidden');
+    api('/api/services/' + d.domain + '/' + d.service, {
+      method: 'POST',
+      body: JSON.stringify({ entity_id: d.entity })
+    }).then(function () {
+      toast('指令已发送');
+      setTimeout(load, 1500);
+    }).catch(function (e) {
+      toast('发送失败：' + e.message);
+    });
+  }
+
+  function load() {
+    if (demo) { renderAll(); return; }
+    if (!APP && !settings.token) {
+      setPill('未配置', 'pill-off');
+      renderAll();
+      return;
+    }
+    api('/api/states').then(function (data) {
+      if (!Array.isArray(data)) throw new Error('返回格式异常');
+      states = data;
+      lastOk = Date.now();
+      setPill('已连接', 'pill-on');
+      renderAll();
+    }).catch(function (e) {
+      setPill('连接失败', 'pill-err');
+      toast(e.message);
+    });
+  }
+
+  function openSettings() {
+    // App 内嵌模式：交回原生配置页管理地址与令牌
+    if (APP && window.CarNative && window.CarNative.openSettings) {
+      window.CarNative.openSettings();
+      return;
+    }
+    $('cfgUrl').value = settings.url;
+    $('cfgToken').value = settings.token;
+    $('cfgCarName').value = settings.carName;
+    $('cfgReadOnly').checked = !!settings.readOnly;
+    $('cfgExperimental').checked = !!settings.experimental;
+    $('cfgKeywords').value = settings.groups
+      ? Object.keys(settings.groups).map(function (k) { return k + '=' + settings.groups[k].join(','); }).join('\n')
+      : '';
+    $('settingsMask').classList.remove('hidden');
+  }
+
+  function parseKeywords(text) {
+    var out = {};
+    text.split(/\r?\n/).forEach(function (line) {
+      var i = line.indexOf('=');
+      if (i < 0) return;
+      var k = line.slice(0, i).trim();
+      var v = line.slice(i + 1).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (k && v.length) out[k] = v;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+
+  function init() {
+    $('btnRefresh').addEventListener('click', load);
+    $('btnSettings').addEventListener('click', openSettings);
+    $('btnCloseSettings').addEventListener('click', function () { $('settingsMask').classList.add('hidden'); });
+    $('btnCancel').addEventListener('click', function () { $('confirmMask').classList.add('hidden'); pendingAction = null; });
+    $('btnConfirm').addEventListener('click', doAction);
+    $('settingsMask').addEventListener('click', function (e) {
+      if (e.target === $('settingsMask')) $('settingsMask').classList.add('hidden');
+    });
+    $('btnSave').addEventListener('click', function () {
+      settings.url = normalizeUrl($('cfgUrl').value);
+      settings.token = $('cfgToken').value.trim();
+      settings.carName = $('cfgCarName').value.trim() || '艾瑞泽8 PRO';
+      settings.readOnly = $('cfgReadOnly').checked;
+      settings.experimental = $('cfgExperimental').checked;
+      settings.groups = parseKeywords($('cfgKeywords').value);
+      demo = false;
+      saveSettings();
+      $('settingsMask').classList.add('hidden');
+      load();
+    });
+    $('btnDemo').addEventListener('click', function () {
+      demo = true;
+      saveSettings();
+      $('settingsMask').classList.add('hidden');
+      states = [
+        { entity_id: 'sensor.demo_range', state: '307', attributes: { friendly_name: '剩余续航', unit_of_measurement: 'km' } },
+        { entity_id: 'sensor.demo_mileage', state: '16989', attributes: { friendly_name: '总里程', unit_of_measurement: 'km' } },
+        { entity_id: 'sensor.demo_fuel', state: '37', attributes: { friendly_name: '剩余油量', unit_of_measurement: '%' } },
+        { entity_id: 'sensor.demo_cons', state: '8.6', attributes: { friendly_name: '平均油耗', unit_of_measurement: 'L/100km' } },
+        { entity_id: 'lock.demo', state: 'locked', attributes: { friendly_name: '车锁', device_class: 'lock' } },
+        { entity_id: 'binary_sensor.demo_door', state: 'closed', attributes: { friendly_name: '车门', device_class: 'door' } },
+        { entity_id: 'binary_sensor.demo_window', state: 'closed', attributes: { friendly_name: '车窗' } },
+        { entity_id: 'sensor.demo_tpms_fl', state: '242', attributes: { friendly_name: '左前胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_tpms_fr', state: '240', attributes: { friendly_name: '右前胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_tpms_rl', state: '236', attributes: { friendly_name: '左后胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_tpms_rr', state: '238', attributes: { friendly_name: '右后胎压', unit_of_measurement: 'kPa' } }
+      ];
+      setPill('演示模式', 'pill-demo');
+      $('updateTime').textContent = '演示数据';
+      renderAll();
+    });
+
+    if ('serviceWorker' in navigator && !APP) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () { /* 忽略 */ });
+      });
+    }
+    load();
+    setInterval(load, 5 * 60 * 1000);
+  }
+
+  init();
+})();
