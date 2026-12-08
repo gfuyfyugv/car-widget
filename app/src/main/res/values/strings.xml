@@ -5,8 +5,10 @@
     <string name="widget_detail_description">桌面显示续航、油量、总里程，点击刷新</string>
     <string name="hint_url">Home Assistant 地址，如 http://192.168.1.10:8123</string>
     <string name="hint_token">长期访问令牌</string>
-    <string name="save">保存配置</string>
+    <string name="save">保存配置并刷新</string>
     <string name="refresh_now">立即刷新组件</string>
     <string name="config_saved">已保存</string>
-    <string name="config_intro">填写 Home Assistant 地址和长期访问令牌，然后在桌面长按添加「艾瑞泽8 · 车况」小组件。\n\n令牌只保存在本机，不会上传。</string>
+    <string name="add_widget">＋ 添加到桌面</string>
+    <string name="add_widget_hint">点上面按钮后，在弹出的确认框点「添加」即可。\n如果没弹出：长按桌面空白处 → 添加/插件 → 在「桌面插件」里找「艾瑞泽8 车况」（不是「原子组件」）。</string>
+    <string name="config_intro">先填好地址和令牌并保存，再点「添加到桌面」。令牌只保存在本机，不会上传。</string>
 </resources>
