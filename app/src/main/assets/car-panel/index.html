@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#000000">
 <meta name="description" content="艾瑞泽8 PRO 车控面板 - 通过 Home Assistant 读取车辆状态">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./styles.css">
 <title>艾瑞泽8 · 车控</title>
 </head>
@@ -128,14 +130,18 @@
       <div class="sheet-body">
         <label class="field">
           <span>Home Assistant 地址</span>
-          <input id="cfgUrl" type="url" placeholder="留空 = 自动用当前地址" autocomplete="off">
-          <small>手机 App 留空即可，自动连接面板所在地址；隧道地址变了也不用改。</small>
+          <input id="cfgUrl" type="url" placeholder="https://… 或 http://192.168.x.x:8123" autocomplete="off">
+          <small>App 里填 Home Assistant 的实际地址（隧道地址变了就改这里），由 App 后台连接；网页版留空自动识别。</small>
         </label>
         <label class="field">
           <span>长期访问令牌</span>
           <input id="cfgToken" type="password" placeholder="在 HA 个人资料页生成" autocomplete="off">
-          <small>只保存在本机浏览器，不会上传到任何第三方服务器。</small>
+          <small>只保存在本机 App 内，不会上传到任何第三方服务器。</small>
         </label>
+        <div id="appOnly" class="app-only hidden">
+          <button id="btnAddWidgetApp" class="btn btn-primary btn-block">＋ 添加桌面小组件</button>
+          <small>点后在系统确认框点「添加」。没弹出就长按桌面空白处 → 添加 → 桌面插件 → 找「艾瑞泽8 · 车况」（不是原子组件）。</small>
+        </div>
         <label class="field">
           <span>车辆名称</span>
           <input id="cfgCarName" type="text" placeholder="艾瑞泽8 PRO">
