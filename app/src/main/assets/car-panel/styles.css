@@ -1,20 +1,20 @@
-/* Apple 官网风格 · 暗黑配色 */
+/* 艾瑞泽8 车控面板 · 主流车控 App 融合风格（近黑 / 深灰卡片 / 橙绿点缀） */
 :root{
-  --bg:#000000;
-  --surface:#1d1d1f;
+  --bg:#08090b;
+  --card:#1c1c1e;
+  --card-2:#232326;
   --surface-2:#2c2c2e;
-  --glass:rgba(28,28,30,.68);
-  --border:rgba(255,255,255,.1);
+  --border:rgba(255,255,255,.09);
   --text:#f5f5f7;
-  --muted:#86868b;
-  --faint:#6e6e73;
+  --muted:#8e8e93;
+  --faint:#636366;
   --blue:#2997ff;
   --blue-deep:#0071e3;
   --green:#30d158;
   --red:#ff453a;
   --amber:#ff9f0a;
-  --radius:22px;
-  --shadow:0 12px 40px rgba(0,0,0,.5);
+  --radius:24px;
+  --shadow:0 14px 40px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text)}
@@ -23,213 +23,225 @@ body{
   font-size:14px;line-height:1.47;
   -webkit-font-smoothing:antialiased;
   padding-top:env(safe-area-inset-top);
-  padding-bottom:calc(32px + env(safe-area-inset-bottom));
+  padding-bottom:calc(92px + env(safe-area-inset-bottom));
+  overflow-x:hidden;
 }
 #app{max-width:520px;margin:0 auto;padding:0 16px 28px}
+main{padding-top:4px}
+#statusCard,#tireCard,#statusSection,#quickSection,#controlSection{scroll-margin-top:72px}
 
-/* ===== 顶栏：毛玻璃 ===== */
+/* ===== 顶栏 ===== */
 .topbar{
-  position:sticky;top:0;z-index:10;
-  display:flex;align-items:center;justify-content:space-between;
-  height:52px;margin:0 -16px;padding:0 18px;
-  background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
-  border-bottom:.5px solid rgba(255,255,255,.08);
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  height:56px;margin:0 -16px;padding:0 16px;
+  background:rgba(8,9,11,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid rgba(255,255,255,.07);
 }
-.brand{display:flex;align-items:center;gap:8px}
-.brand-logo{
-  width:28px;height:28px;display:grid;place-items:center;border-radius:8px;
-  color:#fff;background:linear-gradient(135deg,#0a84ff,#0071e3);
-}
-.brand-text{font-size:15px;font-weight:600;letter-spacing:-.2px}
-.top-actions{display:flex;align-items:center;gap:4px}
+.date-line{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
+.date-line .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(255,159,10,.65);flex:none}
+.top-actions{display:flex;align-items:center;gap:2px}
 .icon-btn{
-  width:34px;height:34px;display:grid;place-items:center;
+  width:34px;height:34px;display:grid;place-items:center;flex:none;
   background:transparent;color:var(--muted);border:0;border-radius:50%;cursor:pointer;
   transition:background .18s,color .18s,transform .15s;
 }
 .icon-btn:active{background:var(--surface-2);color:var(--text);transform:scale(.92)}
-/* 设置齿轮：加大 + 蓝色高亮，确保一眼可见、好点（须放在 .icon-btn 之后） */
+/* 设置齿轮：加大 + 蓝色高亮，确保一眼可见、好点（必须放在 .icon-btn 之后） */
 .settings-btn{
-  width:40px;height:40px;color:var(--blue);
+  width:38px;height:38px;color:var(--blue);
   background:rgba(41,151,255,.12);border:.5px solid rgba(41,151,255,.35);
 }
 .settings-btn:active{background:rgba(41,151,255,.28);color:#fff;transform:scale(.92)}
-.pill{font-size:11px;font-weight:500;padding:4px 10px;border-radius:999px;border:.5px solid var(--border);white-space:nowrap}
+.pill{font-size:10px;font-weight:500;padding:4px 8px;border-radius:999px;border:.5px solid var(--border);white-space:nowrap;margin-right:2px}
 .pill-off{color:var(--muted)}
 .pill-on{color:var(--green);border-color:rgba(48,209,88,.35);background:rgba(48,209,88,.1)}
 .pill-err{color:var(--red);border-color:rgba(255,69,58,.35);background:rgba(255,69,58,.1)}
 .pill-demo{color:var(--amber);border-color:rgba(255,159,10,.35);background:rgba(255,159,10,.1)}
 
-main{padding-top:8px}
+/* ===== 大标题 + 车牌胶囊 ===== */
+.intro{padding:18px 4px 14px}
+.intro-title{margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-1.2px;color:#fff}
+.intro-sub{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.plate-row{margin-top:14px}
+.plate-capsule{
+  display:inline-flex;align-items:center;gap:10px;max-width:100%;
+  padding:7px 8px 7px 12px;border-radius:12px;
+  background:var(--card);border:.5px solid var(--border);
+}
+.plate-text{font-size:13px;font-weight:700;letter-spacing:.8px;color:#fff;white-space:nowrap}
+.plate-sep{width:1px;height:14px;background:rgba(255,255,255,.16);flex:none}
+.plate-model{font-size:12px;color:var(--muted);white-space:nowrap}
+.plate-edit{
+  flex:none;background:rgba(255,159,10,.14);border:.5px solid rgba(255,159,10,.3);
+  color:var(--amber);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;cursor:pointer;
+}
+.plate-edit:active{background:rgba(255,159,10,.28)}
 
-/* ===== 苹果式大标题 ===== */
-.intro{padding:26px 4px 16px}
-.intro-eyebrow{
-  margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:.4px;
-  background:linear-gradient(90deg,#2997ff,#5ac8fa);-webkit-background-clip:text;background-clip:text;color:transparent;
+/* ===== 紧凑横排状态卡 ===== */
+.status-card{
+  border-radius:var(--radius);padding:16px 16px 12px;
+  background:linear-gradient(160deg,#1c1c1e 0%,#141416 100%);
+  border:.5px solid var(--border);box-shadow:var(--shadow);
 }
-.intro-title{
-  margin:0;font-size:40px;line-height:1.08;font-weight:700;letter-spacing:-1.4px;
-  color:#fff;
+.status-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.card-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dot-sm{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(48,209,88,.6);flex:none}
+.card-badge{
+  font-size:11px;color:var(--muted);white-space:nowrap;
+  background:rgba(255,255,255,.05);border:.5px solid var(--border);padding:4px 10px;border-radius:999px;
 }
-.intro-sub{margin:10px 0 0;font-size:14px;color:var(--muted)}
-
-/* ===== 3D 科技风车图（动态）===== */
-.car-showcase{
-  position:relative;margin:14px 0 4px;height:190px;border-radius:20px;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 120%,#0a1230 0%,#050508 62%,#000 100%);
-  border:.5px solid rgba(41,151,255,.18);box-shadow:inset 0 -30px 60px rgba(0,120,255,.06)
+.card-badge b{font-weight:600;color:var(--green)}
+.card-badge b.value-warn{color:var(--amber)}
+.card-badge b.value-bad{color:var(--red)}
+.card-badge b.value-na{color:var(--muted)}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr)}
+.stat-col{min-width:0;padding:0 8px;border-left:.5px solid rgba(255,255,255,.07)}
+.stat-col:first-child{padding-left:0;border-left:0}
+.stat-label{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-num{
+  margin-top:6px;font-size:27px;font-weight:700;line-height:1.12;letter-spacing:-1px;color:#fff;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-.car-showcase img{
-  width:100%;height:100%;object-fit:cover;display:block;
-  animation:carFloat 6s ease-in-out infinite;
-  filter:drop-shadow(0 12px 22px rgba(0,100,255,.25));
+.stat-num b{font-weight:700}
+.stat-num small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:1px;line-height:1.2}
+.stat-underline{width:26px;height:3px;border-radius:2px;background:var(--amber);margin-top:11px}
+.stat-underline.ghost{background:transparent}
+.stat-lock,.hero-lock{
+  margin-top:9px;font-size:16px;font-weight:700;color:var(--green);white-space:nowrap;
+  letter-spacing:-.2px;line-height:1.3;
 }
-.car-showcase-glow{
-  position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);
-  width:80%;height:90px;border-radius:50%;
-  background:radial-gradient(ellipse,rgba(10,132,255,.35),transparent 70%);
-  filter:blur(14px);animation:glowPulse 6s ease-in-out infinite;pointer-events:none
-}
-.car-showcase-scan{
-  position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(100deg,transparent 40%,rgba(90,200,250,.14) 50%,transparent 60%);
-  background-size:220% 100%;animation:carScan 5s linear infinite
-}
-@keyframes carFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
-@keyframes glowPulse{0%,100%{opacity:.7;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
-@keyframes carScan{0%{background-position:120% 0}100%{background-position:-120% 0}}
-@media (prefers-reduced-motion:reduce){
-  .car-showcase img,.car-showcase-glow,.car-showcase-scan{animation:none}
-}
-
-/* ===== 车辆主卡片 ===== */
-.hero{
-  position:relative;overflow:hidden;
-  border-radius:28px;padding:22px;
-  background:linear-gradient(160deg,#1c1c1e 0%,#101012 100%);
-  border:.5px solid var(--border);
-  box-shadow:var(--shadow);
-}
-.hero-glow{
-  position:absolute;width:260px;height:260px;right:-80px;top:-130px;border-radius:50%;
-  background:radial-gradient(circle,rgba(10,132,255,.35),transparent 65%);
-  pointer-events:none;
-}
-.hero-topline{display:flex;align-items:center;justify-content:space-between;position:relative}
-.hero-kicker{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.2px}
-.hero-lock{
-  font-size:12px;font-weight:600;color:var(--green);padding:5px 12px;border-radius:999px;
-  background:rgba(48,209,88,.12);border:.5px solid rgba(48,209,88,.3)
-}
-.hero-lock.warn{color:var(--amber);background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.3)}
-
-.hero-body{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;margin:8px 0 4px}
-.range-block{min-width:0}
-.range-num{
-  font-size:76px;font-weight:700;line-height:1;letter-spacing:-3.5px;color:#fff;
-  font-variant-numeric:tabular-nums;
-}
-.range-unit{font-size:15px;font-weight:500;color:var(--muted);margin-top:2px}
-.range-sub{font-size:12px;color:var(--faint);margin-top:10px;min-height:15px}
-.gauge{position:relative;width:118px;height:118px;flex:none}
-.gauge svg{transform:rotate(-90deg)}
+.stat-lock.warn,.hero-lock.warn{color:var(--amber)}
+.mileage-row{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:.5px solid rgba(255,255,255,.07)}
+.gauge-mini{width:34px;height:34px;flex:none;display:block}
+.gauge-mini svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
 .gauge-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:8}
-.gauge-bar{fill:none;stroke:url(#gaugeGrad);stroke-width:8;stroke-linecap:round;
+.gauge-bar{fill:none;stroke:var(--amber);stroke-width:8;stroke-linecap:round;
   stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
-.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.gauge-val{font-size:24px;font-weight:700;letter-spacing:-.5px;color:#fff;font-variant-numeric:tabular-nums}
-.gauge-label{font-size:10px;color:var(--muted);margin-top:2px}
+.mileage-label{font-size:12px;color:var(--muted);flex:1}
+.mileage-val{
+  display:inline-flex;align-items:baseline;gap:4px;font-size:17px;font-weight:700;color:#fff;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.mileage-val b{font-weight:700}
+.mileage-val small{font-size:11px;font-weight:500;color:var(--muted)}
+.location-row{font-size:11px;color:var(--faint);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.location-row:empty{display:none}
 
-.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;
-  margin-top:18px;padding-top:18px;border-top:.5px solid var(--border)}
-.hero-stat{display:flex;flex-direction:column;gap:5px}
-.hs-label{font-size:12px;color:var(--muted)}
-.hs-val{font-size:16px;font-weight:600;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+/* ===== 大幅车模展示卡（#tireCard）===== */
+.stage-card{
+  margin-top:16px;border-radius:26px;padding:14px 14px 16px;
+  background:linear-gradient(180deg,#1b1e25 0%,#0d0e12 100%);
+  border:.5px solid rgba(255,255,255,.09);box-shadow:var(--shadow);
+}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.view-switch{display:flex;gap:6px}
+.view-btn{
+  height:28px;min-width:42px;padding:0 10px;border-radius:999px;cursor:pointer;
+  font-size:11px;font-weight:600;color:var(--muted);
+  background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);
+}
+.view-btn.active{color:var(--amber);background:rgba(255,159,10,.16);border-color:rgba(255,159,10,.42)}
+.view-btn:active{transform:scale(.94)}
+.stage-visual{
+  position:relative;height:236px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 62%,#222733 0%,#101218 60%,#08090c 100%);
+}
+.stage-car{width:100%;height:100%;display:block;object-fit:cover;object-position:center 55%}
+/* 俯视图为竖版线框图，改用 contain 并加高容器，避免被裁切 */
+.stage-card.top-view .stage-visual{height:320px;background:#000}
+.stage-card.top-view .stage-car{object-fit:contain}
+.tp{
+  position:absolute;z-index:2;min-width:58px;padding:6px 8px;border-radius:12px;text-align:center;
+  background:rgba(12,14,18,.62);border:.5px solid rgba(255,255,255,.15);
+  box-shadow:0 6px 18px rgba(0,0,0,.45);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.tp .tp-val{display:block;font-size:15px;font-weight:700;color:#fff;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.tp .tp-pos{display:block;font-size:9px;color:rgba(255,255,255,.62);margin-top:1px}
+.tp.ok .tp-val{color:var(--green)}
+.tp.warn .tp-val{color:var(--amber)}
+.tp.bad .tp-val{color:var(--red)}
+.tp-fl{left:10px;top:12px}
+.tp-fr{right:10px;top:12px}
+.tp-rl{left:10px;bottom:12px}
+.tp-rr{right:10px;bottom:12px}
+.stage-tags{display:flex;gap:6px;margin-top:12px}
+.stage-tag{
+  flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap;
+  padding:7px 3px;border-radius:10px;
+  background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.07);
+}
+.stage-tag b{color:#e5e5ea;font-weight:600}
+.stage-tag.warn{background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.38)}
+.stage-tag.warn b{color:var(--amber)}
+.stage-banner{
+  display:flex;align-items:center;gap:8px;margin-top:10px;padding:11px 12px;border-radius:14px;cursor:pointer;
+  font-size:12px;font-weight:600;color:var(--green);
+  background:rgba(48,209,88,.1);border:.5px solid rgba(48,209,88,.28);
+}
+.stage-banner.warn{color:var(--amber);background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.38)}
+.banner-ico{font-size:13px;flex:none;line-height:1}
+.banner-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.banner-arrow{flex:none;opacity:.6;font-size:16px;line-height:1}
+.stage-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.mini-chip{
+  font-size:11px;color:var(--muted);padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.07);
+}
 
 /* ===== 分区标题 ===== */
-.section-title{
-  display:flex;align-items:center;justify-content:space-between;
-  margin:30px 4px 12px;font-size:21px;font-weight:700;letter-spacing:-.5px;color:#fff
-}
-.section-note{font-size:12px;font-weight:500;color:var(--amber);letter-spacing:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 4px 12px}
+.section-head h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.4px;color:#fff}
+.section-note{font-size:11px;font-weight:500;color:var(--amber);white-space:nowrap}
 
-/* ===== 快捷控制 ===== */
-.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.quick{
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  padding:16px 4px 13px;border-radius:20px;cursor:pointer;
-  background:var(--glass);border:.5px solid var(--border);
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s;
-}
-.quick:active{transform:scale(.94);background:var(--surface-2)}
-.quick-ico{
-  width:44px;height:44px;display:grid;place-items:center;border-radius:14px;
-  color:#fff;background:linear-gradient(135deg,rgba(10,132,255,.28),rgba(90,200,250,.1));
-  border:.5px solid rgba(41,151,255,.3)
-}
-.quick-label{font-size:11px;color:var(--text);font-weight:500}
-.quick.active .quick-ico{color:var(--green);background:rgba(48,209,88,.16);border-color:rgba(48,209,88,.35)}
-.quick.experimental .quick-ico{color:var(--amber);background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.3)}
-
-/* ===== 车况状态 ===== */
-.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+/* ===== 车辆状态详情 ===== */
+.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 .status-item{
-  display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;
-  background:var(--glass);border:.5px solid var(--border);
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)
+  display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;min-width:0;
+  background:var(--card);border:.5px solid var(--border);
 }
-.status-ico{
-  width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;
-  background:var(--surface-2);color:var(--muted)
-}
+.status-ico{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--surface-2);color:var(--muted)}
 .status-meta{display:flex;flex-direction:column;min-width:0;flex:1}
-.status-label{font-size:12px;color:var(--muted)}
-.status-value{font-size:15px;font-weight:600;margin-top:2px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.status-label{font-size:11px;color:var(--muted)}
+.status-value{font-size:14px;font-weight:600;margin-top:2px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .value-ok{color:var(--green)}
 .value-warn{color:var(--amber)}
 .value-bad{color:var(--red)}
 .value-na{color:var(--muted)}
 
-/* ===== 胎压：科技风俯视车图 ===== */
-.tire-card{
-  position:relative;height:360px;border-radius:28px;overflow:hidden;
-  background:#000;border:.5px solid rgba(41,151,255,.16);box-shadow:var(--shadow)
+/* ===== 圆形图标快捷控制 ===== */
+.quick-card{border-radius:var(--radius);padding:16px 12px 12px;background:var(--card);border:.5px solid var(--border)}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick{
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:6px 2px;border-radius:16px;cursor:pointer;background:transparent;border:0;text-align:center;
 }
-.car-top-img{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  height:100%;width:auto;max-width:none;object-fit:contain;
-  opacity:.92;filter:drop-shadow(0 0 18px rgba(0,120,255,.2))
+.quick:active{background:rgba(255,255,255,.05);transform:scale(.96)}
+.quick-ico{
+  width:50px;height:50px;display:grid;place-items:center;border-radius:50%;
+  color:#e5e5ea;background:var(--surface-2);border:.5px solid rgba(255,255,255,.08);
+  transition:background .18s,color .18s;
 }
-/* 原 CSS 车身轮廓不再使用（已换成真实俯视图） */
-.car-outline,.car-cabin{display:none}
-.tire{
-  position:absolute;width:74px;padding:8px 6px;border-radius:14px;text-align:center;z-index:2;
-  background:rgba(20,22,28,.86);border:.5px solid rgba(41,151,255,.35);
-  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 16px rgba(0,132,255,.12);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
-}
-.tire .tp-val{display:block;font-size:17px;font-weight:700;letter-spacing:-.4px;color:#fff;font-variant-numeric:tabular-nums}
-.tire .tp-pos{display:block;font-size:10px;color:var(--muted);margin-top:2px}
-.tire.ok .tp-val{color:var(--green)}
-.tire.warn .tp-val{color:var(--amber)}
-.tire.bad .tp-val{color:var(--red);animation:pulse 1.6s infinite}
-/* 对齐俯视图四轮位置：上排靠车头、下排靠车尾，左右贴车身两侧 */
-.tp-fl{left:calc(50% - 138px);top:20%}
-.tp-fr{right:calc(50% - 138px);top:20%}
-.tp-rl{left:calc(50% - 138px);bottom:20%}
-.tp-rr{right:calc(50% - 138px);bottom:20%}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.quick.active .quick-ico{color:var(--green);background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.32)}
+.quick.experimental .quick-ico{color:var(--amber);background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.3)}
+.quick-label{font-size:12px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.quick-state{font-size:10px;color:var(--muted);line-height:1.2}
+.quick-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.07)}
+.dots{display:flex;align-items:center;gap:5px}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.22)}
+.dots i.on{width:15px;border-radius:3px;background:var(--amber)}
+.custom-link{background:transparent;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:4px}
+.custom-link:active{color:var(--text)}
 
-/* ===== 全部控制 ===== */
-.control-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+/* ===== 全部控制（3 列卡片）===== */
+.control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:50px;padding:0 14px;border-radius:16px;border:.5px solid var(--border);
   font-size:14px;font-weight:600;cursor:pointer;color:var(--text);
   background:var(--surface-2);
-  transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;
 }
 .btn:active{transform:scale(.97);filter:brightness(1.15)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
@@ -238,12 +250,38 @@ main{padding-top:8px}
 .btn-ghost{background:transparent;color:var(--muted)}
 .btn-experimental{border-style:dashed;color:var(--amber)}
 .btn svg{flex:none}
+.control-grid .btn{
+  display:flex;flex-direction:column;gap:7px;min-height:100px;padding:14px 6px;
+  border-radius:20px;background:var(--card);border:.5px solid var(--border);
+}
+.control-grid .btn svg{width:22px;height:22px;color:var(--amber)}
+.control-grid .btn>span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.control-grid .btn-experimental svg{color:var(--amber)}
+.ctrl-state{font-size:10px;color:var(--muted);font-weight:500;line-height:1.2}
 
-.disclaimer{text-align:center;color:var(--faint);font-size:11px;margin:30px 0 0;line-height:1.6}
+/* ===== 底部 Tab ===== */
+.tab-bar{
+  position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:calc(100% - 24px);max-width:496px;z-index:25;
+  display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px;
+  border-radius:22px;border:.5px solid rgba(255,255,255,.1);
+  background:rgba(28,28,30,.9);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 10px 32px rgba(0,0,0,.6);
+}
+.tab{
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;
+  color:var(--muted);text-decoration:none;font-size:10px;border-radius:14px;
+  transition:color .18s;
+}
+.tab svg{width:20px;height:20px}
+.tab.active{color:var(--amber)}
+.tab:active{background:rgba(255,255,255,.06)}
+
+.disclaimer{text-align:center;color:var(--faint);font-size:11px;margin:26px 0 0;line-height:1.6}
 
 /* ===== 提示 / 弹层 ===== */
 .toast{
-  position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);
+  position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);
   max-width:calc(100% - 40px);padding:12px 20px;border-radius:16px;
   background:rgba(44,44,46,.92);color:var(--text);font-size:13px;font-weight:500;
   border:.5px solid var(--border);box-shadow:var(--shadow);
@@ -302,7 +340,7 @@ main{padding-top:8px}
 .btn-block{width:100%;display:block}
 .app-only small{display:block;margin-top:10px;font-size:11px;color:var(--muted);line-height:1.55}
 
-/* 快速填入最新隧道域名 */
+/* 快速填入固定地址 */
 .url-presets{margin:2px 0 16px;padding:14px;background:rgba(41,151,255,.07);border:.5px solid rgba(41,151,255,.22);border-radius:14px}
 .preset-label{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:9px}
 .url-presets .btn{font-size:13px;padding:11px 14px}
