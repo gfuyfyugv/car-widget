@@ -22,6 +22,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
   font-size:14px;line-height:1.47;
   -webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top);
   padding-bottom:calc(32px + env(safe-area-inset-bottom));
 }
 #app{max-width:520px;margin:0 auto;padding:0 16px 28px}
@@ -47,6 +48,12 @@ body{
   transition:background .18s,color .18s,transform .15s;
 }
 .icon-btn:active{background:var(--surface-2);color:var(--text);transform:scale(.92)}
+/* 设置齿轮：加大 + 蓝色高亮，确保一眼可见、好点（须放在 .icon-btn 之后） */
+.settings-btn{
+  width:40px;height:40px;color:var(--blue);
+  background:rgba(41,151,255,.12);border:.5px solid rgba(41,151,255,.35);
+}
+.settings-btn:active{background:rgba(41,151,255,.28);color:#fff;transform:scale(.92)}
 .pill{font-size:11px;font-weight:500;padding:4px 10px;border-radius:999px;border:.5px solid var(--border);white-space:nowrap}
 .pill-off{color:var(--muted)}
 .pill-on{color:var(--green);border-color:rgba(48,209,88,.35);background:rgba(48,209,88,.1)}
@@ -66,6 +73,35 @@ main{padding-top:8px}
   color:#fff;
 }
 .intro-sub{margin:10px 0 0;font-size:14px;color:var(--muted)}
+
+/* ===== 3D 科技风车图（动态）===== */
+.car-showcase{
+  position:relative;margin:14px 0 4px;height:190px;border-radius:20px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 120%,#0a1230 0%,#050508 62%,#000 100%);
+  border:.5px solid rgba(41,151,255,.18);box-shadow:inset 0 -30px 60px rgba(0,120,255,.06)
+}
+.car-showcase img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  animation:carFloat 6s ease-in-out infinite;
+  filter:drop-shadow(0 12px 22px rgba(0,100,255,.25));
+}
+.car-showcase-glow{
+  position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);
+  width:80%;height:90px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(10,132,255,.35),transparent 70%);
+  filter:blur(14px);animation:glowPulse 6s ease-in-out infinite;pointer-events:none
+}
+.car-showcase-scan{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 40%,rgba(90,200,250,.14) 50%,transparent 60%);
+  background-size:220% 100%;animation:carScan 5s linear infinite
+}
+@keyframes carFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.012)}}
+@keyframes glowPulse{0%,100%{opacity:.7;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
+@keyframes carScan{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){
+  .car-showcase img,.car-showcase-glow,.car-showcase-scan{animation:none}
+}
 
 /* ===== 车辆主卡片 ===== */
 .hero{
@@ -156,36 +192,34 @@ main{padding-top:8px}
 .value-bad{color:var(--red)}
 .value-na{color:var(--muted)}
 
-/* ===== 胎压汽车俯视图 ===== */
+/* ===== 胎压：科技风俯视车图 ===== */
 .tire-card{
-  position:relative;height:300px;border-radius:28px;overflow:hidden;
-  background:radial-gradient(circle at 50% 40%,#1c1c1e,#08080a);
-  border:.5px solid var(--border);box-shadow:var(--shadow)
+  position:relative;height:360px;border-radius:28px;overflow:hidden;
+  background:#000;border:.5px solid rgba(41,151,255,.16);box-shadow:var(--shadow)
 }
-.car-outline{
+.car-top-img{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:120px;height:232px;border-radius:56px 56px 42px 42px;
-  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
-  border:1.5px solid rgba(255,255,255,.18)
+  height:100%;width:auto;max-width:none;object-fit:contain;
+  opacity:.92;filter:drop-shadow(0 0 18px rgba(0,120,255,.2))
 }
-.car-cabin{
-  position:absolute;left:50%;top:15%;transform:translateX(-50%);
-  width:76px;height:82px;border-radius:32px 32px 22px 22px;
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)
-}
+/* 原 CSS 车身轮廓不再使用（已换成真实俯视图） */
+.car-outline,.car-cabin{display:none}
 .tire{
-  position:absolute;width:80px;padding:10px 8px;border-radius:16px;text-align:center;
-  background:var(--surface);border:.5px solid var(--border);box-shadow:var(--shadow)
+  position:absolute;width:74px;padding:8px 6px;border-radius:14px;text-align:center;z-index:2;
+  background:rgba(20,22,28,.86);border:.5px solid rgba(41,151,255,.35);
+  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 16px rgba(0,132,255,.12);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
 }
-.tire .tp-val{display:block;font-size:18px;font-weight:700;letter-spacing:-.4px;color:#fff;font-variant-numeric:tabular-nums}
-.tire .tp-pos{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.tire .tp-val{display:block;font-size:17px;font-weight:700;letter-spacing:-.4px;color:#fff;font-variant-numeric:tabular-nums}
+.tire .tp-pos{display:block;font-size:10px;color:var(--muted);margin-top:2px}
 .tire.ok .tp-val{color:var(--green)}
 .tire.warn .tp-val{color:var(--amber)}
 .tire.bad .tp-val{color:var(--red);animation:pulse 1.6s infinite}
-.tp-fl{left:calc(50% - 152px);top:34px}
-.tp-fr{right:calc(50% - 152px);top:34px}
-.tp-rl{left:calc(50% - 152px);bottom:34px}
-.tp-rr{right:calc(50% - 152px);bottom:34px}
+/* 对齐俯视图四轮位置：上排靠车头、下排靠车尾，左右贴车身两侧 */
+.tp-fl{left:calc(50% - 138px);top:20%}
+.tp-fr{right:calc(50% - 138px);top:20%}
+.tp-rl{left:calc(50% - 138px);bottom:20%}
+.tp-rr{right:calc(50% - 138px);bottom:20%}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 
 /* ===== 全部控制 ===== */
@@ -267,3 +301,9 @@ main{padding-top:8px}
 .app-only{margin:18px 0 2px;padding:16px;background:rgba(41,151,255,.08);border:.5px solid rgba(41,151,255,.28);border-radius:14px}
 .btn-block{width:100%;display:block}
 .app-only small{display:block;margin-top:10px;font-size:11px;color:var(--muted);line-height:1.55}
+
+/* 快速填入最新隧道域名 */
+.url-presets{margin:2px 0 16px;padding:14px;background:rgba(41,151,255,.07);border:.5px solid rgba(41,151,255,.22);border-radius:14px}
+.preset-label{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:9px}
+.url-presets .btn{font-size:13px;padding:11px 14px}
+.url-presets small{display:block;margin-top:9px;font-size:11px;color:var(--muted);line-height:1.55}
