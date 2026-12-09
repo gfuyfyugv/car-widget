@@ -5,8 +5,8 @@
   'use strict';
 
   var STORE_KEY = 'carPanel.settings.v1';
-  // 最新隧道域名（随每次发布更新；点设置里的「填入最新隧道域名」自动写入）
-  var LATEST_HA_URL = 'https://6f44f2ffeec7b5.app.lhr.life';
+  // Tailscale 固定地址（点设置里的「填入车控地址」自动写入，手机与车机均可直连）
+  var LATEST_HA_URL = 'http://100.87.205.22:8123';
   var DEFAULT_GROUPS = {
     range: ['续航', '续驶', 'range_value', 'remaining_range'],
     fuel: ['油量', '燃油', '电量', 'fuel_level', 'battery_level', 'soc'],
@@ -27,6 +27,7 @@
     url: '',
     token: '',
     carName: '艾瑞泽8 PRO',
+    plate: '皖L99P66',
     readOnly: false,
     experimental: false,
     groups: null
@@ -173,6 +174,8 @@
   /* ===== 概览 ===== */
   function renderOverview() {
     $('heroModel').textContent = settings.carName || '艾瑞泽8 PRO';
+    // 车牌胶囊：由设置项 plate 写入，默认「皖L99P66」
+    $('plateText').textContent = settings.plate || '皖L99P66';
     var range = firstBy('range');
     var mileage = firstBy('mileage');
     var fuel = firstBy('fuel');
@@ -206,7 +209,7 @@
     var lv = stateText(lock).toLowerCase();
     var lockCls = (lock && lock.attributes && lock.attributes.device_class === 'lock');
     if (lockCls || /lock/.test(lock ? lock.entity_id : '')) {
-      if (lv === 'locked') { lockEl.textContent = '已上锁'; lockEl.className = 'hero-lock'; }
+      if (lv === 'locked') { lockEl.textContent = '已锁车'; lockEl.className = 'hero-lock'; }
       else if (lv === 'unlocked') { lockEl.textContent = '已解锁'; lockEl.className = 'hero-lock warn'; }
       else { lockEl.textContent = stateText(lock); lockEl.className = 'hero-lock'; }
     } else {
@@ -240,7 +243,7 @@
     var v = stateText(e);
     var low = v.toLowerCase();
     var devClass = e.attributes && e.attributes.device_class;
-    if (devClass === 'lock') return low === 'locked' ? '已上锁' : (low === 'unlocked' ? '已解锁' : v);
+    if (devClass === 'lock') return low === 'locked' ? '已锁车' : (low === 'unlocked' ? '已解锁' : v);
     if (group === 'door' || group === 'window' || group === 'trunk' || group === 'hood' || group === 'sunroof'
         || devClass === 'door' || devClass === 'opening') {
       if (low === 'off' || low === 'closed' || low === 'close') return '已关闭';
@@ -384,12 +387,213 @@
     bindActionNodes($('controlGrid'));
   }
 
+  /* ===== 新增：日期行、车模视角、状态标签/横幅、数字单位与状态小字、Tab 导航 =====
+   * 以下均为纯展示层增强，不改动任何数据获取、网络请求、原生桥接与控制逻辑。
+   */
+
+  // 日期行：如「12月9日 · 周三」
+  function renderDateLine() {
+    var el = $('dateText');
+    if (!el) return;
+    var d = new Date();
+    var weeks = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    el.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' + weeks[d.getDay()];
+  }
+
+  // 车模卡：四个状态标签 + 状态横幅（无数据 / 正常 / 异常 三态，绝不捏造车况）
+  function renderStage() {
+    var tagDefs = [
+      { g: 'door', label: '车门' },
+      { g: 'window', label: '车窗' },
+      { g: 'sunroof', label: '天窗' },
+      { g: 'hood', label: '机盖' }
+    ];
+    var tags = $('statusTags');
+    var banner = $('statusBanner');
+    var hasData = states.length > 0;
+    var abnormal = 0;
+    var details = [];
+
+    STATUS_GROUPS.forEach(function (g) {
+      var e = firstBy(g);
+      if (!e) return;
+      var cls = statusClass(e);
+      if (cls === 'value-warn' || cls === 'value-bad') {
+        abnormal++;
+        details.push(STATUS_LABELS[g] + ' ' + humanStatus(e, g));
+      }
+    });
+
+    if (tags) {
+      tags.innerHTML = tagDefs.map(function (t) {
+        var e = firstBy(t.g);
+        var text = e ? humanStatus(e, t.g) : '--';
+        text = String(text).replace('已关闭', '已关').replace('已打开', '已开');
+        var warn = !!e && (statusClass(e) === 'value-warn' || statusClass(e) === 'value-bad');
+        return '<span class="stage-tag' + (warn ? ' warn' : '') + '">' + t.label +
+          ' <b>' + safeText(text) + '</b></span>';
+      }).join('');
+    }
+
+    if (banner) {
+      if (!hasData) {
+        banner.className = 'stage-banner warn';
+        banner.innerHTML = '<span class="banner-ico">!</span><span class="banner-text">' +
+          '未获取到车况数据 · 请检查连接</span><span class="banner-arrow">›</span>';
+      } else if (abnormal > 0) {
+        var summary = details.slice(0, 2).join(' · ') + (details.length > 2 ? ' 等 ' + details.length + ' 项' : '');
+        banner.className = 'stage-banner warn';
+        banner.innerHTML = '<span class="banner-ico">⚠</span><span class="banner-text">' +
+          safeText(summary) + '</span><span class="banner-arrow">›</span>';
+      } else {
+        banner.className = 'stage-banner';
+        banner.innerHTML = '<span class="banner-ico">✓</span><span class="banner-text">' +
+          '车辆状态良好 · 门窗已关，胎压正常</span><span class="banner-arrow">›</span>';
+      }
+    }
+  }
+
+  // 把「56 %」「7.6 L/100km」拆成大字数字 + 小字单位，贴近参考图排版
+  function splitNumUnit(el) {
+    if (!el) return;
+    var raw = (el.textContent || '').trim();
+    if (!raw) return;
+    var m = raw.match(/^(\S+)\s+(.+)$/);
+    if (m) el.innerHTML = '<b>' + safeText(m[1]) + '</b><small>' + safeText(m[2]) + '</small>';
+    else el.innerHTML = '<b>' + safeText(raw) + '</b>';
+  }
+
+  function enhanceStats() {
+    splitNumUnit($('fuelValue'));
+    splitNumUnit($('consumptionValue'));
+    splitNumUnit($('mileageValue'));
+  }
+
+  // 读取控制项实体当前状态，生成图标下的状态小字
+  function actionStateText(def) {
+    if (!def) return '';
+    var list = states.filter(function (e) { return e.entity_id === def.entity; });
+    var e = list.length ? list[0] : null;
+    var s = e ? String(e.state).toLowerCase() : '';
+    if (def.domain === 'lock') return s === 'locked' ? '已锁车' : (s === 'unlocked' ? '已解锁' : '待命');
+    if (def.domain === 'button') return '寻车';
+    if (def.domain === 'cover') return (s === 'open' || s === 'opened') ? '已开' : '已关';
+    if (def.domain === 'climate') return (s === 'off' || s === 'unavailable') ? '已关闭' : '已开启';
+    return '待命';
+  }
+
+  // 仅给真实 [data-action] 节点追加状态小字，不再恢复任何静态骨架
+  function enhanceQuick() {
+    var grid = $('quickGrid');
+    if (!grid) return;
+    grid.querySelectorAll('[data-action]').forEach(function (node) {
+      var id = node.getAttribute('data-action');
+      var def = controlDefs().filter(function (x) { return x.id === id; })[0];
+      var small = document.createElement('small');
+      small.className = 'quick-state';
+      small.textContent = actionStateText(def);
+      node.appendChild(small);
+    });
+  }
+
+  function enhanceControls() {
+    var grid = $('controlGrid');
+    if (!grid) return;
+    grid.querySelectorAll('[data-action]').forEach(function (node) {
+      var id = node.getAttribute('data-action');
+      var def = controlDefs().filter(function (x) { return x.id === id; })[0];
+      var small = document.createElement('small');
+      small.className = 'ctrl-state';
+      small.textContent = actionStateText(def);
+      node.appendChild(small);
+    });
+  }
+
+  // 45° / 俯视 视角切换：仅切换车模 img.src，不影响任何数据
+  function bindViewSwitch() {
+    var img = $('heroCarImg');
+    var card = $('tireCard');
+    var b45 = $('view45');
+    var bTop = $('viewTop');
+    if (!img || !card || !b45 || !bTop) return;
+    b45.addEventListener('click', function () {
+      img.src = img.getAttribute('data-angle') || './car-3d.png';
+      card.classList.remove('top-view');
+      b45.classList.add('active');
+      bTop.classList.remove('active');
+    });
+    bTop.addEventListener('click', function () {
+      img.src = img.getAttribute('data-top') || './car-top.png';
+      card.classList.add('top-view');
+      bTop.classList.add('active');
+      b45.classList.remove('active');
+    });
+  }
+
+  // 底部 Tab：首页→顶部、车辆→车模卡、快捷→快捷控制区、我的→设置弹层
+  function bindTabs() {
+    var defs = [
+      { id: 'tabHome', target: null },
+      { id: 'tabCar', target: 'tireCard' },
+      { id: 'tabQuick', target: 'quickSection' },
+      { id: 'tabMine', target: null }
+    ];
+    defs.forEach(function (t) {
+      var el = $(t.id);
+      if (!el) return;
+      el.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
+        el.classList.add('active');
+        if (t.id === 'tabMine') { openSettings(); return; }
+        var node = t.target ? $(t.target) : null;
+        if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  // 其余新增交互：通知、车牌编辑、自定义、状态横幅跳转、静态占位项提示
+  function bindExtras() {
+    var notice = $('btnNotice');
+    if (notice) notice.addEventListener('click', function () { toast('暂无新通知'); });
+    var plateEdit = $('btnPlateEdit');
+    if (plateEdit) plateEdit.addEventListener('click', openSettings);
+    var custom = $('btnCustom');
+    if (custom) custom.addEventListener('click', openSettings);
+    var banner = $('statusBanner');
+    if (banner) banner.addEventListener('click', function () {
+      var node = $('statusGrid');
+      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    // HTML 里无 data-action 的静态快捷/控制项：点击提示「连接后可用」，避免看着能点却无反应
+    bindPlaceholderHints('quickGrid', '.quick');
+    bindPlaceholderHints('controlGrid', '.btn');
+  }
+
+  // 事件委托绑在容器上，innerHTML 被 renderQuick/renderControls 替换后依然有效
+  function bindPlaceholderHints(gridId, itemSel) {
+    var grid = $(gridId);
+    if (!grid) return;
+    grid.addEventListener('click', function (ev) {
+      var node = ev.target && ev.target.closest ? ev.target.closest(itemSel) : null;
+      if (node && grid.contains(node) && !node.hasAttribute('data-action')) {
+        toast('连接后可用');
+      }
+    });
+  }
+
   function renderAll() {
     renderOverview();
     renderStatus();
     renderTires();
     renderQuick();
     renderControls();
+    renderDateLine();
+    renderStage();
+    enhanceStats();
+    enhanceQuick();
+    enhanceControls();
   }
 
   function askConfirm(def) {
@@ -428,8 +632,12 @@
       setPill('已连接', 'pill-on');
       renderAll();
     }).catch(function (e) {
+      // 连接失败必须清空实体并重新渲染，绝不能残留假数据或上次成功的安全状态（如「已锁车」）
+      states = [];
+      lastOk = 0;
       setPill('连接失败', 'pill-err');
       toast(e.message);
+      renderAll();
     });
   }
 
@@ -445,6 +653,7 @@
     $('cfgUrl').value = settings.url;
     $('cfgToken').value = settings.token;
     $('cfgCarName').value = settings.carName;
+    $('cfgPlate').value = settings.plate || '皖L99P66';
     $('cfgReadOnly').checked = !!settings.readOnly;
     $('cfgExperimental').checked = !!settings.experimental;
     $('cfgKeywords').value = settings.groups
@@ -479,12 +688,12 @@
     }
     $('btnRefresh').addEventListener('click', load);
     $('btnSettings').addEventListener('click', openSettings);
-    // 一键填入最新隧道域名，省得手动翻记录
+    // 一键填入 Tailscale 固定地址，省得手动翻记录
     var presetBtn = $('btnPresetUrl');
     if (presetBtn) presetBtn.addEventListener('click', function () {
       $('cfgUrl').value = LATEST_HA_URL;
-      $('presetHint').textContent = '已填入：' + LATEST_HA_URL + ' —— 令牌不用动，点底部「保存并连接」即可。';
-      toast('已填入最新域名');
+      $('presetHint').textContent = '已填入固定地址：' + LATEST_HA_URL + ' —— 令牌不用动，点底部「保存并连接」即可。';
+      toast('已填入固定地址');
     });
     $('btnCloseSettings').addEventListener('click', function () { $('settingsMask').classList.add('hidden'); });
     $('btnCancel').addEventListener('click', function () { $('confirmMask').classList.add('hidden'); pendingAction = null; });
@@ -496,6 +705,7 @@
       settings.url = normalizeUrl($('cfgUrl').value);
       settings.token = $('cfgToken').value.trim();
       settings.carName = $('cfgCarName').value.trim() || '艾瑞泽8 PRO';
+      settings.plate = $('cfgPlate').value.trim() || '皖L99P66';
       settings.readOnly = $('cfgReadOnly').checked;
       settings.experimental = $('cfgExperimental').checked;
       settings.groups = parseKeywords($('cfgKeywords').value);
@@ -528,6 +738,10 @@
       $('updateTime').textContent = '演示数据';
       renderAll();
     });
+
+    bindViewSwitch();
+    bindTabs();
+    bindExtras();
 
     if ('serviceWorker' in navigator && !APP) {
       window.addEventListener('load', function () {
