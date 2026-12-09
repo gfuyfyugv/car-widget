@@ -5,6 +5,8 @@
   'use strict';
 
   var STORE_KEY = 'carPanel.settings.v1';
+  // 最新隧道域名（随每次发布更新；点设置里的「填入最新隧道域名」自动写入）
+  var LATEST_HA_URL = 'https://080fded5b94cf1.app.lhr.life';
   var DEFAULT_GROUPS = {
     range: ['续航', '续驶', 'range_value', 'remaining_range'],
     fuel: ['油量', '燃油', '电量', 'fuel_level', 'battery_level', 'soc'],
@@ -477,6 +479,13 @@
     }
     $('btnRefresh').addEventListener('click', load);
     $('btnSettings').addEventListener('click', openSettings);
+    // 一键填入最新隧道域名，省得手动翻记录
+    var presetBtn = $('btnPresetUrl');
+    if (presetBtn) presetBtn.addEventListener('click', function () {
+      $('cfgUrl').value = LATEST_HA_URL;
+      $('presetHint').textContent = '已填入：' + LATEST_HA_URL + ' —— 令牌不用动，点底部「保存并连接」即可。';
+      toast('已填入最新域名');
+    });
     $('btnCloseSettings').addEventListener('click', function () { $('settingsMask').classList.add('hidden'); });
     $('btnCancel').addEventListener('click', function () { $('confirmMask').classList.add('hidden'); pendingAction = null; });
     $('btnConfirm').addEventListener('click', doAction);
