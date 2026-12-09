@@ -6,7 +6,7 @@
 
   var STORE_KEY = 'carPanel.settings.v1';
   // 最新隧道域名（随每次发布更新；点设置里的「填入最新隧道域名」自动写入）
-  var LATEST_HA_URL = 'https://080fded5b94cf1.app.lhr.life';
+  var LATEST_HA_URL = 'https://6f44f2ffeec7b5.app.lhr.life';
   var DEFAULT_GROUPS = {
     range: ['续航', '续驶', 'range_value', 'remaining_range'],
     fuel: ['油量', '燃油', '电量', 'fuel_level', 'battery_level', 'soc'],
