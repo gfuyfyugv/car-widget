@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
 
-  var N = 64;   // 每个横截面采样点数
+  var N = 96;   // 每个横截面采样点数（洞沿锯齿直接由它决定，别调小）
 
   /* ---------- 车身宽度随高度的分布（0=下沿，1=车顶）----------
    * 0.72 → 轮眉以下收进去，让轮胎露出来
@@ -26,13 +26,19 @@
    * 0.93 → 车顶微收（tumblehome）
    */
   var BODY_W = [
-    [0.00, 0.80], [0.12, 0.885], [0.25, 0.955],
-    [0.42, 0.988], [0.46, 0.986], [0.49, 1.022], [0.52, 0.988], [0.56, 0.992],  // 下部特征线
-    [0.66, 1.000], [0.80, 0.994],
-    [0.855, 0.984], [0.885, 1.030], [0.915, 0.986],  // 肩线（折痕）
-    [0.94, 0.968], [1.00, 0.940]
+    [0.00, 0.880],   // 下沿：侧裙斜切，比中部内收约 9cm
+    [0.10, 0.965],
+    [0.24, 0.992],   // 轮拱高度附近几乎是整车最宽，车轮才能被"包"住
+    [0.50, 0.986],   // 门板（微凹）
+    [0.74, 0.990],
+    [0.865, 0.982],
+    [0.905, 1.008],  // 肩线：全程唯一一条折痕
+    [0.945, 0.972],  // 窗台以上收进（tumblehome）
+    [1.00, 0.938]
   ];
-  var GLASS_W = [[0.00, 0.99], [0.50, 0.97], [0.80, 0.90], [1.00, 0.86]];
+  // 侧窗要"上下接近平行"，否则玻璃舱就是个大圆泡；
+  // 顶部 0.855 给出 tumblehome（车顶比腰线窄约 15%）
+  var GLASS_W = [[0.00, 0.985], [0.30, 0.978], [0.78, 0.900], [1.00, 0.855]];
 
   function lerpProfile(table, u) {
     u = u < 0 ? 0 : (u > 1 ? 1 : u);
@@ -166,11 +172,15 @@
     return { verts: geo.verts, faces: keep };
   }
 
-  // 轮拱内衬：上半圈半圆柱，把挖开的洞封住
-  function archWell(cx, cy, ra, z0, z1, seg) {
+  // 轮拱内衬：圆柱面，把挖开的洞封住。默认包到轮心下方一点，
+  // 否则从一个偏低的角度能从洞口看穿车身。
+  function archWell(cx, cy, ra, z0, z1, seg, t0, t1) {
+    // 默认只扫到车身下沿为止（约 -0.07π），再往下会从车底戳出来变成黑片子
+    t0 = (t0 == null) ? -0.07 * Math.PI : t0;
+    t1 = (t1 == null) ? 1.07 * Math.PI : t1;
     var v = [], f = [];
     for (var i = 0; i <= seg; i++) {
-      var t = Math.PI * (i / seg);
+      var t = t0 + (t1 - t0) * (i / seg);
       var x = cx + Math.cos(t) * ra, y = cy + Math.sin(t) * ra;
       v.push(x, y, z0); v.push(x, y, z1);
     }
@@ -181,69 +191,110 @@
     return { verts: v, faces: f };
   }
 
-  /* ---------- 车身横截面表 ---------- */
+  /* ---------- 车身横截面表 ----------
+   * 轮拱区（x≈-1.9..-1.1 / 0.9..1.6）必须加密：挖洞是按三角面重心判定的，
+   * 截面间距大于洞半径的一半时，洞口就会变成阶梯锯齿。
+   */
   var BODY = [
-    { x: -2.39, hw: 0.34, yb: 0.52, yt: 0.68 },   // 车鼻尖
-    { x: -2.37, hw: 0.52, yb: 0.44, yt: 0.755 },   // 前脸平面
-    { x: -2.34, hw: 0.70, yb: 0.36, yt: 0.795 },
-    { x: -2.24, hw: 0.84, yb: 0.32, yt: 0.845 },
-    { x: -2.08, hw: 0.895, yb: 0.30, yt: 0.875 },
-    { x: -1.86, hw: 0.925, yb: 0.262, yt: 0.885 },  // 前轮眉（外扩）
-    { x: -1.72, hw: 0.925, yb: 0.262, yt: 0.888 },
-    { x: -1.49, hw: 0.905, yb: 0.262, yt: 0.892 },  // 前轴
-    { x: -1.22, hw: 0.925, yb: 0.262, yt: 0.896 },  // 前轮眉后缘（外扩）
-    { x: -1.05, hw: 0.905, yb: 0.262, yt: 0.90 },
-    { x: -0.55, hw: 0.90,  yb: 0.30, yt: 0.915 },
-    { x:  0.05, hw: 0.90,  yb: 0.30, yt: 0.922 },
-    { x:  0.55, hw: 0.90,  yb: 0.30, yt: 0.923 },
-    { x:  1.00, hw: 0.915, yb: 0.262, yt: 0.918 },   // 后轮眉前缘（外扩）
-    { x:  1.30, hw: 0.925, yb: 0.262, yt: 0.912 },  // 后轴
-    { x:  1.55, hw: 0.915, yb: 0.262, yt: 0.905 },  // 后轮眉后缘（外扩）
-    { x:  1.85, hw: 0.885, yb: 0.30, yt: 0.888 },
-    { x:  2.10, hw: 0.845, yb: 0.32, yt: 0.872 },
-    { x:  2.28, hw: 0.775, yb: 0.36, yt: 0.852 },
-    { x:  2.39, hw: 0.62,  yb: 0.44, yt: 0.838 }    // 车尾封口
+    { x: -2.400, hw: 0.660, yb: 0.420, yt: 0.820 },   // 车鼻（立起来，不做成子弹头）
+    { x: -2.372, hw: 0.830, yb: 0.355, yt: 0.880 },   // 前脸平面（格栅所在）
+    { x: -2.340, hw: 0.876, yb: 0.320, yt: 0.900 },
+    { x: -2.240, hw: 0.900, yb: 0.300, yt: 0.918 },
+    { x: -2.080, hw: 0.900, yb: 0.300, yt: 0.898 },
+    { x: -1.940, hw: 0.918, yb: 0.278, yt: 0.918 },
+    { x: -1.840, hw: 0.924, yb: 0.270, yt: 0.930 },   // 前轮眉外扩
+    { x: -1.720, hw: 0.924, yb: 0.266, yt: 0.940 },
+    { x: -1.600, hw: 0.918, yb: 0.264, yt: 0.948 },
+    { x: -1.490, hw: 0.906, yb: 0.264, yt: 0.952 },   // 前轴
+    { x: -1.380, hw: 0.916, yb: 0.264, yt: 0.962 },
+    { x: -1.280, hw: 0.924, yb: 0.266, yt: 0.976 },
+    { x: -1.180, hw: 0.918, yb: 0.270, yt: 0.992 },   // 风挡根 / cowl
+    { x: -1.050, hw: 0.906, yb: 0.276, yt: 1.002 },
+    { x: -0.550, hw: 0.900, yb: 0.292, yt: 1.008 },
+    { x:  0.050, hw: 0.900, yb: 0.300, yt: 1.010 },   // 肩线最高处
+    { x:  0.550, hw: 0.900, yb: 0.300, yt: 1.008 },
+    { x:  0.920, hw: 0.908, yb: 0.288, yt: 1.002 },
+    { x:  1.020, hw: 0.914, yb: 0.280, yt: 0.996 },
+    { x:  1.150, hw: 0.922, yb: 0.272, yt: 0.988 },
+    { x:  1.300, hw: 0.924, yb: 0.268, yt: 0.978 },   // 后轴
+    { x:  1.420, hw: 0.920, yb: 0.270, yt: 0.966 },
+    { x:  1.550, hw: 0.912, yb: 0.274, yt: 0.952 },
+    { x:  1.720, hw: 0.898, yb: 0.290, yt: 0.932 },
+    { x:  1.920, hw: 0.874, yb: 0.312, yt: 0.910 },
+    { x:  2.100, hw: 0.845, yb: 0.336, yt: 0.888 },
+    { x:  2.260, hw: 0.800, yb: 0.372, yt: 0.866 },
+    { x:  2.360, hw: 0.740, yb: 0.412, yt: 0.848 },
+    { x:  2.400, hw: 0.660, yb: 0.455, yt: 0.832 }    // 车尾封口（不做尖角）
   ];
+
+  // 车身在任意 x 处的顶面高度 = 腰线。玻璃舱直接坐在它上面，
+  // 不再用一个常数 BELT（上一版 BELT≈机盖高度，导致整个玻璃舱像吹起来的气泡）。
+  function bodyYt(x) {
+    if (x <= BODY[0].x) return BODY[0].yt;
+    for (var i = 0; i < BODY.length - 1; i++) {
+      var a = BODY[i], b = BODY[i + 1];
+      if (x >= a.x && x <= b.x) {
+        var t = (x - a.x) / (b.x - a.x || 1);
+        return a.yt + (b.yt - a.yt) * t;
+      }
+    }
+    return BODY[BODY.length - 1].yt;
+  }
 
   /* ---------- 座舱（溜背）---------- */
   var CABIN = [
-    { x: -1.34, hw: 0.430, yt: 0.905 },   // 风挡与机盖的过渡
-    { x: -1.18, hw: 0.540, yt: 0.918 },
-    { x: -1.02, hw: 0.600, yt: 0.955 },   // 前风挡根
-    { x: -0.86, hw: 0.686, yt: 1.075 },
-    { x: -0.62, hw: 0.746, yt: 1.205 },
-    { x: -0.30, hw: 0.782, yt: 1.300 },
-    { x:  0.02, hw: 0.790, yt: 1.338 },
-    { x:  0.36, hw: 0.790, yt: 1.346 },   // 车顶平台
-    { x:  0.70, hw: 0.786, yt: 1.342 },
-    { x:  1.02, hw: 0.760, yt: 1.312 },
-    { x:  1.30, hw: 0.714, yt: 1.245 },
-    { x:  1.56, hw: 0.644, yt: 1.125 },
-    { x:  1.76, hw: 0.554, yt: 0.982 },
-    { x:  1.94, hw: 0.430, yt: 0.905 },   // 后窗与尾箱的过渡
-    { x:  2.08, hw: 0.330, yt: 0.892 }
+    { x: -1.380, hw: 0.700, yt: 0.968 },   // 风挡与机盖的过渡
+    { x: -1.150, hw: 0.760, yt: 1.020 },   // 前风挡根
+    { x: -0.950, hw: 0.808, yt: 1.128 },
+    { x: -0.720, hw: 0.840, yt: 1.258 },
+    { x: -0.460, hw: 0.855, yt: 1.372 },
+    { x: -0.180, hw: 0.858, yt: 1.420 },
+    { x:  0.100, hw: 0.858, yt: 1.432 },
+    { x:  0.420, hw: 0.855, yt: 1.434 },   // 车顶平台
+    { x:  0.720, hw: 0.845, yt: 1.426 },
+    { x:  0.960, hw: 0.822, yt: 1.400 },
+    { x:  1.220, hw: 0.780, yt: 1.340 },
+    { x:  1.460, hw: 0.720, yt: 1.240 },
+    { x:  1.660, hw: 0.650, yt: 1.118 },
+    { x:  1.840, hw: 0.560, yt: 0.988 },
+    { x:  1.960, hw: 0.440, yt: 0.918 }    // 后窗与尾箱的过渡
   ];
-  var BELT = 0.93;      // 腰线：座舱底面
+  var BELT_FRAC = 0.84;   // 玻璃占整个玻璃舱高度的比例
+
+  /* ---------- 整车硬点常量 ----------
+   * 上一版这里出过一个致命 bug：R 写在了使用它的代码下面，var 提升后
+   * R 是 undefined，挖洞半径算出 NaN；cutArches 里 dist < NaN 恒为假，
+   * 于是一个三角面都没被挖掉——轮拱看起来就是"贴在完整车身表面的暗色
+   * 半圆筒"。常量必须前置。
+   */
+  var X_F = -1.49, X_R = 1.30, R = 0.355;
+  var ZW = 0.648;              // 轮心到中线距离（轮距 1.30m）：轮胎必须明显内缩，才不像贴上去的
+  var TIRE_HW = 0.128;         // 轮胎半宽（胎宽 0.256）
+  var Z_SKIN = 0.812;          // 内衬外端止于此（比车身表面小 7mm，避免从洞口戳出来）
+  var RA_CUT = R + 0.030;      // 挖洞半径：比轮胎大 3cm，接近真车间隙
+  var RA_WELL = R + 0.090;     // 内衬半径必须【大于】挖洞半径，才能盖住阶梯状洞沿（否则露黑块）
+  var lastCut = 0;
 
   function build() {
     var parts = [];
 
     // ---- 车身（车漆）----
-    parts.push({
-      name: 'paint', color: '#c9ced6', metal: 0.88, rough: 0.30,
-      geo: cutArches(
-        loft(BODY.map(function (r) {
-          return { x: r.x, ring: ring(r.hw, r.yb, r.yt, N, 4.2, BODY_W) };
-        }), { frontInset: 0.015, backInset: -0.01 }),
-        [[-1.49, 0.355], [1.30, 0.355]], R + 0.098, 0.58)
-    });
+    var bodyGeo = loft(BODY.map(function (r) {
+      return { x: r.x, ring: ring(r.hw, r.yb, r.yt, N, 5.0, BODY_W) };
+    }), { frontInset: 0.015, backInset: -0.012 });
+    var before = bodyGeo.faces.length;
+    bodyGeo = cutArches(bodyGeo, [[X_F, R], [X_R, R]], RA_CUT, 0.60);
+    lastCut = before - bodyGeo.faces.length;
+    parts.push({ name: 'paint', color: '#c9ced6', metal: 0.88, rough: 0.30, geo: bodyGeo });
 
     // ---- 座舱拆两段：下段玻璃 + 上段车漆车顶 ----
+    // 底面直接取车身顶面（腰线），玻璃舱就"坐"在肩线上，而不是从气泡里长出来
     var gRows = [], rRows = [];
     CABIN.forEach(function (r) {
-      var h = r.yt - BELT;
-      gRows.push({ x: r.x, ring: ring(r.hw * 0.995, BELT, BELT + h * 0.82, N, 2.6, GLASS_W) });
-      rRows.push({ x: r.x, ring: ring(r.hw * 0.93, BELT + h * 0.76, r.yt, N, 2.6, GLASS_W) });
+      var y0 = bodyYt(r.x);
+      var h = r.yt - y0;
+      gRows.push({ x: r.x, ring: ring(r.hw, y0, y0 + h * BELT_FRAC, N, 6.0, GLASS_W) });
+      rRows.push({ x: r.x, ring: ring(r.hw * 0.985, y0 + h * (BELT_FRAC - 0.06), r.yt, N, 5.4, GLASS_W) });
     });
     parts.push({ name: 'glass', color: '#12171d', metal: 0.25, rough: 0.06, geo: loft(gRows, {}) });
     parts.push({
@@ -251,90 +302,91 @@
       geo: loft(rRows, { capFront: false, capBack: false })
     });
 
-    // A/B/C 柱：把整块深色玻璃切成窗格。没有柱子时玻璃舱就是一个"黑罩子"，
-    // 这是最伤真实感的一处，必须补。
+    // A/B/C 柱：把整块深色玻璃切成窗格。没有柱子时玻璃舱就是一个"黑罩子"。
     function pillarAt(xc, half) {
-      var yt = 1.0, hw = 0.70;
+      var hw = 0.70, yt = 1.0;
       for (var i = 0; i < CABIN.length - 1; i++) {
         var a = CABIN[i], b = CABIN[i + 1];
         if (xc >= a.x && xc <= b.x) {
-          var t = (xc - a.x) / (b.x - a.x);
+          var t = (xc - a.x) / (b.x - a.x || 1);
           yt = a.yt + (b.yt - a.yt) * t;
           hw = a.hw + (b.hw - a.hw) * t;
           break;
         }
       }
-      var h = yt - BELT;
+      var y0 = bodyYt(xc), h = yt - y0;
       return loft([
-        { x: xc - half, ring: ring(hw * 1.006, BELT, BELT + h * 0.86, N, 2.6, GLASS_W) },
-        { x: xc + half, ring: ring(hw * 1.006, BELT, BELT + h * 0.86, N, 2.6, GLASS_W) }
+        { x: xc - half, ring: ring(hw * 1.010, y0, y0 + h * (BELT_FRAC + 0.02), N, 6.0, GLASS_W) },
+        { x: xc + half, ring: ring(hw * 1.010, y0, y0 + h * (BELT_FRAC + 0.02), N, 6.0, GLASS_W) }
       ], {});
     }
     parts.push({
       name: 'pillar', color: '#c2c7cf', metal: 0.85, rough: 0.32,
-      geo: merge([pillarAt(-0.86, 0.030), pillarAt(0.14, 0.034), pillarAt(1.42, 0.048)])
+      geo: merge([pillarAt(-0.88, 0.028), pillarAt(0.16, 0.032), pillarAt(1.44, 0.046)])
     });
 
-    // ---- 车轮 ----
-    var X_F = -1.49, X_R = 1.30, ZW = 0.775, R = 0.355;
-    var tires = [], rims = [];
+    // ---- 车轮 + 轮拱内衬 ----
+    var tires = [], rims = [], wells = [];
     [[X_F, 1], [X_F, -1], [X_R, 1], [X_R, -1]].forEach(function (w) {
       var zc = w[1] * ZW;
-      tires.push(wheel(w[0], R, zc, R, 0.12, 30));
-      rims.push(wheel(w[0], R, zc + w[1] * 0.075, R * 0.60, 0.045, 24));
+      tires.push(wheel(w[0], R, zc, R, TIRE_HW, 32));
+      // 轮毂必须探出轮胎自带的中心盘（cz ± halfW*0.96），否则整个轮心是一片黑
+      rims.push(wheel(w[0], R, zc + w[1] * 0.096, R * 0.58, 0.040, 26));
+      wells.push(archWell(w[0], R, RA_WELL, w[1] * (ZW - TIRE_HW - 0.035), w[1] * Z_SKIN, 24));
     });
-    var wells = [];
-    [[X_F, 1], [X_F, -1], [X_R, 1], [X_R, -1]].forEach(function (w) {
-      wells.push(archWell(w[0], R, R + 0.095, w[1] * 0.58, w[1] * 0.95, 20));
-      wells.push(archWell(w[0], R, R + 0.095, w[1] * 0.95, w[1] * 0.58, 20));
-    });
-    parts.push({ name: 'well', color: '#0d0f12', metal: 0.1, rough: 0.8, geo: merge(wells) });
+    // 内衬是开口圆柱面，内外都要能看见 → double
+    parts.push({ name: 'well', color: '#0b0d10', metal: 0.10, rough: 0.85, double: true, geo: merge(wells) });
     parts.push({ name: 'tire', color: '#16181c', metal: 0.04, rough: 0.88, geo: merge(tires) });
     parts.push({ name: 'rim', color: '#b4b9c0', metal: 0.95, rough: 0.18, geo: merge(rims) });
 
-    // ---- 前格栅（梯形大嘴）----
+    // ---- 前格栅（宽嘴）----
     var gr = [];
-    // 一片贴在前脸上的梯形板 + 几道横向饰条，保证在车身表面之外可见
-    gr.push(box(-2.352, 0.575, 0, 0.030, 0.215, 0.620));
+    gr.push(box(-2.410, 0.600, 0, 0.026, 0.240, 1.120));   // 主嘴，落在车鼻封口面上
     for (var k = 0; k < 5; k++) {
-      gr.push(box(-2.336, 0.492, 0, 0.020, 0.028, 0.580 - k * 0.040));
-      gr.push(box(-2.336, 0.492 + k * 0.040, 0, 0.020, 0.014, 0.610 - k * 0.028));
+      gr.push(box(-2.396, 0.500, 0, 0.020, 0.028, 1.050 - k * 0.058));
+      gr.push(box(-2.396, 0.500 + k * 0.044, 0, 0.020, 0.013, 1.030 - k * 0.050));
     }
+    // 灯腔：深色凹槽。没有它，白色大灯贴在银色车身上等于隐形
+    gr.push(box(-2.398, 0.762, 0.470, 0.104, 0.076, 0.360));
+    gr.push(box(-2.398, 0.762, -0.470, 0.104, 0.076, 0.360));
     parts.push({ name: 'grille', color: '#0b0d10', metal: 0.35, rough: 0.45, geo: merge(gr) });
 
     // ---- 大灯 / 尾灯 ----
     parts.push({
       name: 'lampF', color: '#e2ecff', metal: 0.1, rough: 0.12, emissive: 0.62,
-      geo: merge([box(-2.310, 0.742, 0.480, 0.105, 0.056, 0.270),
-                  box(-2.310, 0.742, -0.480, 0.105, 0.056, 0.270)])
+      geo: merge([box(-2.402, 0.762, 0.470, 0.090, 0.048, 0.300),
+                  box(-2.402, 0.762, -0.470, 0.090, 0.048, 0.300)])
     });
     parts.push({
       name: 'lampR', color: '#ff3340', metal: 0.1, rough: 0.18, emissive: 0.72,
-      geo: merge([box(2.362, 0.800, 0, 0.045, 0.055, 1.00)])
+      geo: merge([box(2.396, 0.760, 0, 0.050, 0.060, 1.040)])
     });
 
-    // ---- 细节：后视镜 / 下唇 / 排气 ----
+    // ---- 细节：前下唇 / 后扩散器 / 排气 ----
     parts.push({
       name: 'trim', color: '#31363d', metal: 0.55, rough: 0.42,
       geo: merge([
-        box(-2.345, 0.455, 0, 0.055, 0.075, 0.86),   // 前下唇
-        box(2.33, 0.475, 0, 0.07, 0.075, 0.98),     // 后扩散器
-        box(2.34, 0.565, 0.36, 0.05, 0.05, 0.13),   // 排气 右
-        box(2.34, 0.565, -0.36, 0.05, 0.05, 0.13),  // 排气 左
-        box(-0.66, 0.945, 0.925, 0.055, 0.075, 0.13),  // 后视镜 右
-        box(-0.66, 0.945, -0.925, 0.055, 0.075, 0.13)  // 后视镜 左
+        box(-2.372, 0.418, 0, 0.050, 0.070, 0.940),     // 前下唇
+        box(2.385, 0.480, 0, 0.060, 0.075, 0.950),      // 后扩散器
+        box(2.396, 0.520, 0.340, 0.050, 0.048, 0.120),  // 排气 右
+        box(2.396, 0.520, -0.340, 0.050, 0.048, 0.120)  // 排气 左
       ])
     });
 
     return parts.map(function (p) {
       return {
         name: p.name, color: p.color, metal: p.metal, rough: p.rough,
-        emissive: p.emissive || 0, verts: p.geo.verts, faces: p.geo.faces
+        emissive: p.emissive || 0, double: !!p.double,
+        verts: p.geo.verts, faces: p.geo.faces
       };
     });
   }
 
-  var api = { build: build };
+  var api = {
+    build: build,
+    // 供自检脚本使用：确认轮拱真的挖掉了三角面（历史上这里是 0）
+    stats: function () { return { archCutFaces: lastCut }; }
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CarModel = api;
 })(typeof window !== 'undefined' ? window : this);
