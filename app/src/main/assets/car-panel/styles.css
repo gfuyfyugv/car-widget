@@ -12,7 +12,10 @@
   --blue-deep:#0071e3;
   --green:#30d158;
   --red:#ff453a;
-  --amber:#ff9f0a;
+  /* 金色提亮：原 #ff9f0a 偏橙且发暗，换成更清亮的香槟金，全局一处生效 */
+  --amber:#ffc65c;
+  --amber-deep:#e0a437;
+  --gold-glow:rgba(255,198,92,.38);
   --radius:24px;
   --shadow:0 14px 40px rgba(0,0,0,.45);
 }
@@ -39,7 +42,7 @@ main{padding-top:4px}
   border-bottom:.5px solid rgba(255,255,255,.07);
 }
 .date-line{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
-.date-line .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(255,159,10,.65);flex:none}
+.date-line .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(255,198,92,.65);flex:none}
 .top-actions{display:flex;align-items:center;gap:2px}
 .icon-btn{
   width:34px;height:34px;display:grid;place-items:center;flex:none;
@@ -57,34 +60,39 @@ main{padding-top:4px}
 .pill-off{color:var(--muted)}
 .pill-on{color:var(--green);border-color:rgba(48,209,88,.35);background:rgba(48,209,88,.1)}
 .pill-err{color:var(--red);border-color:rgba(255,69,58,.35);background:rgba(255,69,58,.1)}
-.pill-demo{color:var(--amber);border-color:rgba(255,159,10,.35);background:rgba(255,159,10,.1)}
+.pill-demo{color:var(--amber);border-color:rgba(255,198,92,.35);background:rgba(255,198,92,.1)}
 
-/* ===== 大标题 + 车牌胶囊 ===== */
-.intro{padding:18px 4px 14px}
-.intro-title{margin:0;font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-1.2px;color:#fff}
-.intro-sub{margin:6px 0 0;font-size:12px;color:var(--muted)}
-.plate-row{margin-top:14px}
+/* ===== 车型条（压缩成一行，首屏让给车模）===== */
+.hero-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 4px 10px;
+}
+.hero-info{min-width:0}
+.hero-name{
+  margin:0;font-size:21px;line-height:1.15;font-weight:700;letter-spacing:-.6px;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hero-sub{margin:3px 0 0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plate-capsule{
-  display:inline-flex;align-items:center;gap:10px;max-width:100%;
-  padding:7px 8px 7px 12px;border-radius:12px;
+  display:inline-flex;align-items:center;gap:6px;flex:none;
+  padding:5px 5px 5px 9px;border-radius:10px;
   background:var(--card);border:.5px solid var(--border);
 }
-.plate-text{font-size:13px;font-weight:700;letter-spacing:.8px;color:#fff;white-space:nowrap}
-.plate-sep{width:1px;height:14px;background:rgba(255,255,255,.16);flex:none}
-.plate-model{font-size:12px;color:var(--muted);white-space:nowrap}
+.plate-text{font-size:12px;font-weight:700;letter-spacing:.6px;color:#fff;white-space:nowrap}
 .plate-edit{
-  flex:none;background:rgba(255,159,10,.14);border:.5px solid rgba(255,159,10,.3);
-  color:var(--amber);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;cursor:pointer;
+  flex:none;background:rgba(255,198,92,.16);border:.5px solid rgba(255,198,92,.32);
+  color:var(--amber);font-size:11px;font-weight:600;padding:3px 7px;border-radius:7px;cursor:pointer;
+  line-height:1.2;
 }
-.plate-edit:active{background:rgba(255,159,10,.28)}
+.plate-edit:active{background:rgba(255,198,92,.3)}
 
-/* ===== 紧凑横排状态卡 ===== */
+/* ===== 紧凑横排状态卡（现在排在车模下方，尺寸整体收一档）===== */
 .status-card{
-  border-radius:var(--radius);padding:16px 16px 12px;
+  margin-top:14px;border-radius:22px;padding:14px 14px 10px;
   background:linear-gradient(160deg,#1c1c1e 0%,#141416 100%);
   border:.5px solid var(--border);box-shadow:var(--shadow);
 }
-.status-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.status-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
 .card-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
 .dot-sm{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(48,209,88,.6);flex:none}
 .card-badge{
@@ -100,12 +108,12 @@ main{padding-top:4px}
 .stat-col:first-child{padding-left:0;border-left:0}
 .stat-label{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat-num{
-  margin-top:6px;font-size:27px;font-weight:700;line-height:1.12;letter-spacing:-1px;color:#fff;
+  margin-top:5px;font-size:23px;font-weight:700;line-height:1.12;letter-spacing:-.9px;color:#fff;
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 .stat-num b{font-weight:700}
 .stat-num small{display:block;font-size:10px;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:1px;line-height:1.2}
-.stat-underline{width:26px;height:3px;border-radius:2px;background:var(--amber);margin-top:11px}
+.stat-underline{width:22px;height:3px;border-radius:2px;background:var(--amber);margin-top:9px;box-shadow:0 0 10px var(--gold-glow)}
 .stat-underline.ghost{background:transparent}
 .stat-lock,.hero-lock{
   margin-top:9px;font-size:16px;font-weight:700;color:var(--green);white-space:nowrap;
@@ -128,36 +136,92 @@ main{padding-top:4px}
 .location-row{font-size:11px;color:var(--faint);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .location-row:empty{display:none}
 
-/* ===== 大幅车模展示卡（#tireCard）===== */
+/* ===== 3D 车模舞台（#tireCard）===== */
 .stage-card{
-  margin-top:16px;border-radius:26px;padding:14px 14px 16px;
+  margin-top:2px;border-radius:28px;padding:12px 12px 14px;
   background:linear-gradient(180deg,#1b1e25 0%,#0d0e12 100%);
   border:.5px solid rgba(255,255,255,.09);box-shadow:var(--shadow);
 }
-.stage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .view-switch{display:flex;gap:6px}
 .view-btn{
-  height:28px;min-width:42px;padding:0 10px;border-radius:999px;cursor:pointer;
+  height:26px;min-width:40px;padding:0 9px;border-radius:999px;cursor:pointer;
   font-size:11px;font-weight:600;color:var(--muted);
   background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);
 }
-.view-btn.active{color:var(--amber);background:rgba(255,159,10,.16);border-color:rgba(255,159,10,.42)}
+.view-btn.active{color:var(--amber);background:rgba(255,198,92,.18);border-color:rgba(255,198,92,.48)}
 .view-btn:active{transform:scale(.94)}
+
+/* 舞台：透视容器。--ry 绕竖轴、--rx 绕横轴，由 app.js 拖动写入 */
 .stage-visual{
-  position:relative;height:236px;border-radius:18px;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 62%,#222733 0%,#101218 60%,#08090c 100%);
+  position:relative;height:298px;border-radius:20px;overflow:hidden;
+  perspective:1000px;perspective-origin:50% 56%;
+  /* 与照片自带的深色影棚底对齐，接缝才不会露出一个"照片方块" */
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 62%,rgba(255,198,92,.055) 0%,rgba(255,198,92,0) 72%),
+    #060708;
+  /* pan-y：纵向手势让给页面滚动，横向手势留给旋转，避免车模占满首屏后滚不动页面 */
+  touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;
 }
-.stage-car{width:100%;height:100%;display:block;object-fit:cover;object-position:center 55%}
-/* 俯视图为竖版线框图，改用 contain 并加高容器，避免被裁切 */
-.stage-card.top-view .stage-visual{height:320px;background:#000}
-.stage-card.top-view .stage-car{object-fit:contain}
+.stage-visual.dragging{cursor:grabbing}
+/* 3D 层：只有它旋转，胎压角标是独立 HUD 层，不跟着转 */
+.stage-3d{
+  position:absolute;inset:0;z-index:1;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--zoom,1.1));
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+  will-change:transform;
+}
+.stage-visual.dragging .stage-3d{transition:none}
+.stage-car{
+  width:100%;height:100%;display:block;object-fit:contain;object-position:center 52%;
+  -webkit-user-drag:none;user-select:none;pointer-events:none;
+}
+/* 边缘融合层：用纯黑压掉照片矩形的上下边界，让车"从黑暗里浮出来"。
+   刻意不用 mask 裁剪——那样会把车头/车尾一起吃掉。 */
+.stage-visual::after{
+  content:'';position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:20px;
+  background:
+    linear-gradient(180deg,#060708 0%,rgba(6,7,8,0) 19%,rgba(6,7,8,0) 81%,#060708 100%),
+    radial-gradient(ellipse 92% 88% at 50% 52%,rgba(0,0,0,0) 70%,rgba(0,0,0,.32) 100%);
+}
+/* 高光扫过：随旋转角度平移，制造"车漆在灯下转动"的体积感 */
+.stage-spec{
+  position:absolute;inset:-20%;pointer-events:none;z-index:2;
+  background:linear-gradient(104deg,
+    rgba(255,255,255,0) 38%,
+    rgba(255,255,255,.13) 48%,
+    rgba(255,198,92,.13) 52%,
+    rgba(255,255,255,0) 62%);
+  transform:translateX(var(--spec,0%));opacity:.9;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.stage-visual.dragging .stage-spec{transition:none}
+/* 地面投影：随旋转反向偏移并压扁，锚定车的"落地感" */
+.stage-shadow{
+  position:absolute;left:50%;bottom:26px;width:62%;height:26px;z-index:0;pointer-events:none;
+  border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.72) 0%,rgba(0,0,0,0) 72%);
+  filter:blur(7px);
+  transform:translateX(calc(-50% + var(--shx,0px))) scaleX(var(--shs,1));
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.stage-visual.dragging .stage-shadow{transition:none}
+/* 首次操作提示，拖一下就消失 */
+.rotate-hint{
+  position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;
+  font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.42);white-space:nowrap;
+  padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.32);
+  transition:opacity .4s;pointer-events:none;
+}
+.rotate-hint.hide{opacity:0}
+/* 俯视图是竖版线框图，容器加高、背景纯黑 */
+.stage-card.top-view .stage-visual{height:340px;background:#000}
 .tp{
-  position:absolute;z-index:2;min-width:58px;padding:6px 8px;border-radius:12px;text-align:center;
+  position:absolute;z-index:4;min-width:50px;padding:5px 7px;border-radius:11px;text-align:center;
   background:rgba(12,14,18,.62);border:.5px solid rgba(255,255,255,.15);
   box-shadow:0 6px 18px rgba(0,0,0,.45);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
 }
-.tp .tp-val{display:block;font-size:15px;font-weight:700;color:#fff;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.tp .tp-val{display:block;font-size:14px;font-weight:700;color:#fff;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
 .tp .tp-pos{display:block;font-size:9px;color:rgba(255,255,255,.62);margin-top:1px}
 .tp.ok .tp-val{color:var(--green)}
 .tp.warn .tp-val{color:var(--amber)}
@@ -166,76 +230,72 @@ main{padding-top:4px}
 .tp-fr{right:10px;top:12px}
 .tp-rl{left:10px;bottom:12px}
 .tp-rr{right:10px;bottom:12px}
-.stage-tags{display:flex;gap:6px;margin-top:12px}
+.stage-tags{display:flex;gap:5px;margin-top:9px}
 .stage-tag{
-  flex:1;min-width:0;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap;
-  padding:7px 3px;border-radius:10px;
+  flex:1;min-width:0;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap;
+  padding:6px 3px;border-radius:9px;
   background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.07);
 }
 .stage-tag b{color:#e5e5ea;font-weight:600}
-.stage-tag.warn{background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.38)}
+.stage-tag.warn{background:rgba(255,198,92,.14);border-color:rgba(255,198,92,.38)}
 .stage-tag.warn b{color:var(--amber)}
 .stage-banner{
-  display:flex;align-items:center;gap:8px;margin-top:10px;padding:11px 12px;border-radius:14px;cursor:pointer;
-  font-size:12px;font-weight:600;color:var(--green);
+  display:flex;align-items:center;gap:7px;margin-top:8px;padding:9px 11px;border-radius:13px;cursor:pointer;
+  font-size:11.5px;font-weight:600;color:var(--green);
   background:rgba(48,209,88,.1);border:.5px solid rgba(48,209,88,.28);
 }
-.stage-banner.warn{color:var(--amber);background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.38)}
-.banner-ico{font-size:13px;flex:none;line-height:1}
+.stage-banner.warn{color:var(--amber);background:rgba(255,198,92,.12);border-color:rgba(255,198,92,.38)}
+.banner-ico{font-size:12px;flex:none;line-height:1}
 .banner-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.banner-arrow{flex:none;opacity:.6;font-size:16px;line-height:1}
-.stage-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
-.mini-chip{
-  font-size:11px;color:var(--muted);padding:6px 12px;border-radius:999px;
-  background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.07);
-}
-
+.banner-arrow{flex:none;opacity:.6;font-size:15px;line-height:1}
 /* ===== 分区标题 ===== */
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 4px 12px}
 .section-head h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.4px;color:#fff}
 .section-note{font-size:11px;font-weight:500;color:var(--amber);white-space:nowrap}
 
-/* ===== 车辆状态详情 ===== */
-.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+/* ===== 车辆状态详情（收小一档）===== */
+.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .status-item{
-  display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;min-width:0;
+  display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:15px;min-width:0;
   background:var(--card);border:.5px solid var(--border);
 }
-.status-ico{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--surface-2);color:var(--muted)}
+.status-ico{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--surface-2);color:var(--muted)}
+.status-ico svg{width:15px;height:15px}
 .status-meta{display:flex;flex-direction:column;min-width:0;flex:1}
-.status-label{font-size:11px;color:var(--muted)}
-.status-value{font-size:14px;font-weight:600;margin-top:2px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.status-label{font-size:10.5px;color:var(--muted)}
+.status-value{font-size:13px;font-weight:600;margin-top:1px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .value-ok{color:var(--green)}
 .value-warn{color:var(--amber)}
 .value-bad{color:var(--red)}
 .value-na{color:var(--muted)}
 
 /* ===== 圆形图标快捷控制 ===== */
-.quick-card{border-radius:var(--radius);padding:16px 12px 12px;background:var(--card);border:.5px solid var(--border)}
-.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick-card{border-radius:22px;padding:12px 10px 10px;background:var(--card);border:.5px solid var(--border)}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .quick{
-  display:flex;flex-direction:column;align-items:center;gap:7px;
-  padding:6px 2px;border-radius:16px;cursor:pointer;background:transparent;border:0;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:4px 2px;border-radius:14px;cursor:pointer;background:transparent;border:0;text-align:center;
 }
 .quick:active{background:rgba(255,255,255,.05);transform:scale(.96)}
 .quick-ico{
-  width:50px;height:50px;display:grid;place-items:center;border-radius:50%;
+  width:42px;height:42px;display:grid;place-items:center;border-radius:50%;
   color:#e5e5ea;background:var(--surface-2);border:.5px solid rgba(255,255,255,.08);
   transition:background .18s,color .18s;
 }
+.quick-ico svg{width:19px;height:19px}
 .quick.active .quick-ico{color:var(--green);background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.32)}
-.quick.experimental .quick-ico{color:var(--amber);background:rgba(255,159,10,.14);border-color:rgba(255,159,10,.3)}
-.quick-label{font-size:12px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.quick-state{font-size:10px;color:var(--muted);line-height:1.2}
-.quick-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.07)}
+.quick.experimental .quick-ico{color:var(--amber);background:rgba(255,198,92,.16);border-color:rgba(255,198,92,.34)}
+.quick-label{font-size:11px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.quick-state{font-size:9.5px;color:var(--muted);line-height:1.2}
+.quick-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.07)}
 .dots{display:flex;align-items:center;gap:5px}
 .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.22)}
 .dots i.on{width:15px;border-radius:3px;background:var(--amber)}
 .custom-link{background:transparent;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:4px}
 .custom-link:active{color:var(--text)}
 
-/* ===== 全部控制（3 列卡片）===== */
-.control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+/* ===== 全部控制（4 列小卡片）===== */
+.control-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:50px;padding:0 14px;border-radius:16px;border:.5px solid var(--border);
@@ -251,13 +311,13 @@ main{padding-top:4px}
 .btn-experimental{border-style:dashed;color:var(--amber)}
 .btn svg{flex:none}
 .control-grid .btn{
-  display:flex;flex-direction:column;gap:7px;min-height:100px;padding:14px 6px;
-  border-radius:20px;background:var(--card);border:.5px solid var(--border);
+  display:flex;flex-direction:column;gap:4px;min-height:74px;padding:9px 3px;
+  border-radius:15px;background:var(--card);border:.5px solid var(--border);
 }
-.control-grid .btn svg{width:22px;height:22px;color:var(--amber)}
-.control-grid .btn>span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.control-grid .btn svg{width:17px;height:17px;color:var(--amber)}
+.control-grid .btn>span{font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;letter-spacing:-.2px}
 .control-grid .btn-experimental svg{color:var(--amber)}
-.ctrl-state{font-size:10px;color:var(--muted);font-weight:500;line-height:1.2}
+.ctrl-state{font-size:9px;color:var(--muted);font-weight:500;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* ===== 底部 Tab ===== */
 .tab-bar{
