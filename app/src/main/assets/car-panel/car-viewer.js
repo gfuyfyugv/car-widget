@@ -119,8 +119,9 @@
         matOpt.emissive = new THREE.Color(p.color);
         matOpt.emissiveIntensity = p.emissive;
       }
+      if (p.double) { matOpt.side = THREE.DoubleSide; }
       var mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(matOpt));
-      mesh.castShadow = true;
+      mesh.castShadow = !(p.double);   // 轮拱内衬是凹面，投影会变成一团黑
       mesh.receiveShadow = true;
       if (p.name === 'glass') { mesh.castShadow = false; }
       car.add(mesh);
