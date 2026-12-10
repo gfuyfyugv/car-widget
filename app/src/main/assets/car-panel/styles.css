@@ -176,22 +176,6 @@ main{padding-top:4px}
   width:100%;height:100%;display:block;object-fit:contain;object-position:center 52%;
   -webkit-user-drag:none;user-select:none;pointer-events:none;
 }
-/* 3D 渲染宿主：与照片层同位叠放，两种模式互斥显示 */
-.stage-host{
-  position:absolute;inset:0;z-index:1;display:none;
-  border-radius:20px;overflow:hidden;touch-action:pan-y;cursor:grab;
-}
-.stage-host.dragging{cursor:grabbing}
-.stage-card.mode-3d .stage-3d{display:none}
-.stage-card.mode-3d .stage-host{display:block}
-/* 3D 模式下暗角略收，避免把车模压太暗 */
-.stage-card.mode-3d .stage-visual::after{
-  background:linear-gradient(180deg,#060708 0%,rgba(6,7,8,0) 14%,rgba(6,7,8,0) 86%,#060708 100%),
-             radial-gradient(ellipse 96% 92% at 50% 52%,rgba(0,0,0,0) 74%,rgba(0,0,0,.26) 100%);
-}
-.view-btn-3d{color:var(--amber);border-color:rgba(255,198,92,.34)}
-.view-btn-3d.active{color:#0a0c0f;background:var(--amber);border-color:var(--amber)}
-
 /* 边缘融合层：用纯黑压掉照片矩形的上下边界，让车"从黑暗里浮出来"。
    刻意不用 mask 裁剪——那样会把车头/车尾一起吃掉。 */
 .stage-visual::after{
