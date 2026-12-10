@@ -29,7 +29,7 @@
     carName: '艾瑞泽8 PRO',
     plate: '皖L99P66',
     readOnly: false,
-    experimental: false,
+    experimental: true,
     groups: null
   };
 
@@ -168,7 +168,9 @@
     sunroof: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4a8 8 0 018 8H4a8 8 0 018-8zm0 2a6 6 0 00-5.7 4h11.4A6 6 0 0012 6zm-9 9h18v3H3v-3z" fill="currentColor"/></svg>',
     find: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 11h3l4-7v16l-4-7H3v-2zm12.5 1a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zm-2.5-9v2.1a7 7 0 010 13.8V21a9 9 0 000-18z" fill="currentColor"/></svg>',
     lockQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z" fill="currentColor"/></svg>',
-    climateQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a9 9 0 00-9 9h3a6 6 0 016-6V3zm9 9a9 9 0 00-9-9v3a6 6 0 016 6h3zM3 14h3a6 6 0 006 6v-3a9 9 0 01-9-3zm15-2a4 4 0 100 8 4 4 0 000-8z" fill="currentColor"/></svg>'
+    climateQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3a9 9 0 00-9 9h3a6 6 0 016-6V3zm9 9a9 9 0 00-9-9v3a6 6 0 016 6h3zM3 14h3a6 6 0 006 6v-3a9 9 0 01-9-3zm15-2a4 4 0 100 8 4 4 0 000-8z" fill="currentColor"/></svg>',
+    engineQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8h3V6a2 2 0 012-2h6a2 2 0 012 2v2h3a1 1 0 011 1v6a1 1 0 01-1 1h-1v2h-2v-2H9v2H7v-2H6a1 1 0 01-1-1V9a1 1 0 01-1-1zm5 0h6V6H9v2z" fill="currentColor"/></svg>',
+    windowQuick: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 4h18v14H3V4zm2 2v10h5V6H5zm7 0v10h5V6h-5z" fill="currentColor"/></svg>'
   };
 
   /* ===== 概览 ===== */
@@ -275,35 +277,92 @@
     else { health.textContent = '正常'; health.className = 'hs-val value-ok'; }
   }
 
+  /* ===== 胎压：只认胎压实体（kPa），四角按 entity_id 精确映射，显示 bar ===== */
+  // re: 优先匹配 entity_id（英文 unique_id 落地的 slug / 中文标签拼音 slug 两种都要覆盖）
+  // 实测本集成 entity_id 形如 sensor.qi_rui_ai_rui_ze_8_25_zuo_hou_tai_ya，不含 tyrekPa，
+  // 因此两条正则都写上，避免再次退化成按「左后」模糊匹配而抓到胎温/报警码。
+  var TIRE_POS = [
+    { sel: '.tp-fl', re: /leftfronttyrekpa|zuo_qian_tai_ya/i, cn: '左前', alt: ['左前', '前左', 'front_left'] },
+    { sel: '.tp-fr', re: /rightfronttyrekpa|you_qian_tai_ya/i, cn: '右前', alt: ['右前', '前右', 'front_right'] },
+    { sel: '.tp-rl', re: /leftreartyrekpa|zuo_hou_tai_ya/i, cn: '左后', alt: ['左后', '后左', 'rear_left'] },
+    { sel: '.tp-rr', re: /rightreartyrekpa|you_hou_tai_ya/i, cn: '右后', alt: ['右后', '后右', 'rear_right'] }
+  ];
+
+  // 明确排除胎温、胎压报警码等非胎压实体（否则会显示成温度或 1 之类的值）
+  function isTireExcluded(e) {
+    var id = String(e.entity_id || '').toLowerCase();
+    var name = friendly(e);
+    if (/temp|tyrecall|call/.test(id)) return true;
+    if (/温度|胎温|报警/.test(name)) return true;
+    return false;
+  }
+
+  // 候选胎压实体池：优先 entity_id 含 tyreKpa；为空时退化为 friendly 含「胎压」且单位为 kPa
+  function tireCandidates() {
+    var all = states.filter(function (e) { return !isTireExcluded(e); });
+    var byId = all.filter(function (e) { return /tyrekpa/i.test(e.entity_id); });
+    if (byId.length) return byId;
+    return all.filter(function (e) {
+      var at = e.attributes || {};
+      var u = String(at.unit_of_measurement || '').toLowerCase();
+      if (/胎压/.test(friendly(e))) return u === 'kpa' || u === 'bar' || u === 'psi' || u === '';
+      // 兜底：压力类设备 + 名称/ID 出现「胎压 / tai_ya」，仍已排除胎温与报警码
+      return at.device_class === 'pressure' && /tai_ya/.test(String(e.entity_id || '').toLowerCase());
+    });
+  }
+
+  // 为某个车轮位置挑实体：先按 entity_id 精确匹配，再退回中文位置名
+  function pickTire(cands, pos) {
+    var exact = cands.filter(function (e) { return pos.re.test(e.entity_id); })[0];
+    if (exact) return exact;
+    for (var i = 0; i < pos.alt.length; i++) {
+      var k = pos.alt[i].toLowerCase();
+      var m = cands.filter(function (e) {
+        return (friendly(e) + ' ' + e.entity_id).toLowerCase().indexOf(k) >= 0;
+      })[0];
+      if (m) return m;
+    }
+    return null;
+  }
+
+  // kPa → bar（除以 100 保留 1 位）；已是 bar 等其它单位则保留 1 位
+  function toBar(e) {
+    var n = numberFrom(e);
+    if (isNaN(n)) return { text: stateText(e), bar: NaN };
+    var u = ((e.attributes && e.attributes.unit_of_measurement) || '').toLowerCase();
+    if (u === 'kpa' || (n > 100 && n < 500)) {
+      // 防御：个别云端把 bar 值挂在 kPa 单位下（2.41 之类），此时不再除 100，免得显示 0.0
+      if (n > 0 && n < 10) return { text: n.toFixed(1), bar: n };
+      var bar = n / 100;
+      return { text: bar.toFixed(1), bar: bar };
+    }
+    return { text: n.toFixed(1), bar: n };
+  }
+
   function renderTires() {
-    var all = findByKeywords(['胎压', '胎温', '轮胎', 'tyre', 'tire']);
-    var posKeys = [
-      { sel: '.tp-fl', k: ['左前', '前左', 'fl', 'front_left'] },
-      { sel: '.tp-fr', k: ['右前', '前右', 'fr', 'front_right'] },
-      { sel: '.tp-rl', k: ['左后', '后左', 'rl', 'rear_left'] },
-      { sel: '.tp-rr', k: ['右后', '后右', 'rr', 'rear_right'] }
-    ];
-    posKeys.forEach(function (item) {
-      var node = document.querySelector('#tireCard ' + item.sel);
+    var cands = tireCandidates();
+    TIRE_POS.forEach(function (pos) {
+      var node = document.querySelector('#tireCard ' + pos.sel);
       if (!node) return;
-      var match = null;
-      for (var i = 0; i < item.k.length && !match; i++) {
-        var kk = item.k[i].toLowerCase();
-        match = all.find(function (e) {
-          return (friendly(e) + ' ' + e.entity_id).toLowerCase().indexOf(kk) >= 0;
-        });
-      }
-      var val = match ? stateText(match) : '--';
-      var num = match ? numberFrom(match) : NaN;
-      node.querySelector('.tp-val').textContent = val;
-      // 保留 .tp-fl/.tp-fr/.tp-rl/.tp-rr 定位类，否则四个胎压卡会全部叠在左上角
+      var valEl = node.querySelector('.tp-val');
+      var posEl = node.querySelector('.tp-pos');
+      if (posEl) posEl.textContent = pos.cn + ' bar';
+      var e = pickTire(cands, pos);
+      // 保留 .tp-fl/.tp-fr/.tp-rl/.tp-rr 定位类：只增删状态类，绝不整体覆盖 className
       node.classList.remove('ok', 'warn', 'bad');
-      if (!isNaN(num)) node.classList.add(num >= 200 && num <= 280 ? 'ok' : 'warn');
+      if (!e) {
+        if (valEl) valEl.textContent = '--';
+        return;
+      }
+      var r = toBar(e);
+      if (valEl) valEl.textContent = r.text;
+      if (!isNaN(r.bar)) node.classList.add(r.bar >= 2.0 && r.bar <= 2.8 ? 'ok' : 'warn');
     });
   }
 
   function controlDefs() {
     var defs = [];
+    // lock. 域（标准锁实体）
     var locks = states.filter(function (e) { return e.entity_id.indexOf('lock.') === 0; });
     locks.forEach(function (e) {
       defs.push({
@@ -313,16 +372,54 @@
         active: e.state === 'locked'
       });
     });
+    // button. 域：闪灯鸣笛 / 远程启动发动机
     var buttons = states.filter(function (e) { return e.entity_id.indexOf('button.') === 0; });
     buttons.forEach(function (e) {
-      var n = friendly(e);
-      if (/寻车|闪灯|鸣笛|喇叭|find/i.test(n + ' ' + e.entity_id)) {
+      var hay = friendly(e) + ' ' + e.entity_id;
+      if (/寻车|闪灯|鸣笛|喇叭|find/i.test(hay)) {
         defs.push({
           id: e.entity_id, label: '闪灯鸣笛', domain: 'button', service: 'press',
           entity: e.entity_id, experimental: false, quick: true, icon: ICONS.find
         });
+      } else if (/发动机|engine|启动|start/i.test(hay)) {
+        // 远程启动属危险操作，归为实验功能；设置里「显示实验控制」默认开启
+        defs.push({
+          id: e.entity_id, label: '远程启动', domain: 'button', service: 'press',
+          entity: e.entity_id, experimental: true, quick: true, icon: ICONS.engineQuick
+        });
+      } else if (/车窗|che_chuang|window/i.test(hay)) {
+        // 车窗三个实验按钮：打开 / 通风 / 关闭（switch 只能二态，通风只能走这里）
+        var wlabel = /通风|vent/i.test(hay) ? '车窗通风' : (/打开|open/i.test(hay) ? '车窗打开' : '车窗关闭');
+        defs.push({
+          id: e.entity_id, label: wlabel, domain: 'button', service: 'press',
+          entity: e.entity_id, experimental: true, quick: false, icon: ICONS.window
+        });
       }
     });
+    // switch. 域：车锁开关（on=解锁）、车窗开关（on=任一车窗开启）
+    var switches = states.filter(function (e) { return e.entity_id.indexOf('switch.') === 0; });
+    switches.forEach(function (e) {
+      var hay = (friendly(e) + ' ' + e.entity_id).toLowerCase();
+      var on = String(e.state).toLowerCase() === 'on';
+      if (/lock|车锁|门锁/.test(hay)) {
+        // 该开关语义 on=解锁 / off=上锁，按钮显示「下一步动作」
+        defs.push({
+          id: e.entity_id, label: on ? '上锁' : '解锁',
+          domain: 'switch', service: on ? 'turn_off' : 'turn_on',
+          entity: e.entity_id, experimental: false, quick: true,
+          icon: ICONS.lockQuick, active: !on
+        });
+      } else if (/window|车窗/.test(hay)) {
+        // 该开关语义 on=有窗开启，on 时下一步「关窗」，off 时「开窗」
+        defs.push({
+          id: e.entity_id, label: on ? '关窗' : '开窗',
+          domain: 'switch', service: on ? 'turn_off' : 'turn_on',
+          entity: e.entity_id, experimental: false, quick: true,
+          icon: ICONS.windowQuick, active: !on
+        });
+      }
+    });
+    // cover. 域
     var covers = states.filter(function (e) { return e.entity_id.indexOf('cover.') === 0; });
     covers.forEach(function (e) {
       var open = e.state === 'open';
@@ -332,6 +429,7 @@
         entity: e.entity_id, experimental: true, quick: false, icon: ICONS.window
       });
     });
+    // climate. 域
     var climates = states.filter(function (e) { return e.entity_id.indexOf('climate.') === 0; });
     climates.forEach(function (e) {
       var on = e.state === 'on' || e.state === 'cool' || e.state === 'heat';
@@ -476,7 +574,11 @@
     var e = list.length ? list[0] : null;
     var s = e ? String(e.state).toLowerCase() : '';
     if (def.domain === 'lock') return s === 'locked' ? '已锁车' : (s === 'unlocked' ? '已解锁' : '待命');
-    if (def.domain === 'button') return '寻车';
+    if (def.domain === 'switch') {
+      if (/上锁|解锁/.test(def.label)) return s === 'on' ? '已解锁' : '已锁车';
+      return s === 'on' ? '已开启' : '已关闭';
+    }
+    if (def.domain === 'button') return /寻车|闪灯/.test(def.label) ? '寻车' : '待命';
     if (def.domain === 'cover') return (s === 'open' || s === 'opened') ? '已开' : '已关';
     if (def.domain === 'climate') return (s === 'off' || s === 'unavailable') ? '已关闭' : '已开启';
     return '待命';
@@ -729,10 +831,10 @@
         { entity_id: 'lock.demo', state: 'locked', attributes: { friendly_name: '车锁', device_class: 'lock' } },
         { entity_id: 'binary_sensor.demo_door', state: 'closed', attributes: { friendly_name: '车门', device_class: 'door' } },
         { entity_id: 'binary_sensor.demo_window', state: 'closed', attributes: { friendly_name: '车窗' } },
-        { entity_id: 'sensor.demo_tpms_fl', state: '242', attributes: { friendly_name: '左前胎压', unit_of_measurement: 'kPa' } },
-        { entity_id: 'sensor.demo_tpms_fr', state: '240', attributes: { friendly_name: '右前胎压', unit_of_measurement: 'kPa' } },
-        { entity_id: 'sensor.demo_tpms_rl', state: '236', attributes: { friendly_name: '左后胎压', unit_of_measurement: 'kPa' } },
-        { entity_id: 'sensor.demo_tpms_rr', state: '238', attributes: { friendly_name: '右后胎压', unit_of_measurement: 'kPa' } }
+        { entity_id: 'sensor.demo_leftfronttyrekpa', state: '242', attributes: { friendly_name: '左前胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_rightfronttyrekpa', state: '240', attributes: { friendly_name: '右前胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_leftreartyrekpa', state: '236', attributes: { friendly_name: '左后胎压', unit_of_measurement: 'kPa' } },
+        { entity_id: 'sensor.demo_rightreartyrekpa', state: '238', attributes: { friendly_name: '右后胎压', unit_of_measurement: 'kPa' } }
       ];
       setPill('演示模式', 'pill-demo');
       $('updateTime').textContent = '演示数据';
@@ -748,8 +850,11 @@
         navigator.serviceWorker.register('./sw.js').catch(function () { /* 忽略 */ });
       });
     }
+    // 切回前台 / 窗口聚焦时立即刷新，避免停留在上次轮询的旧车况（如仍显示「已锁车」）
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+    window.addEventListener('focus', function () { load(); });
     load();
-    setInterval(load, 5 * 60 * 1000);
+    setInterval(load, 30 * 1000);
   }
 
   init();
