@@ -611,25 +611,62 @@
     });
   }
 
-  // 45° / 俯视 视角切换：仅切换车模 img.src，不影响任何数据
+  // 45° / 俯视 / 3D 三种视图切换：只换显示层，不影响任何数据
+  var carViewer = null;
+
+  function exit3D() {
+    var card = $('tireCard'), b3 = $('view3D');
+    if (card) card.classList.remove('mode-3d');
+    if (b3) b3.classList.remove('active');
+  }
+
+  function enter3D() {
+    var card = $('tireCard'), host = $('stageHost'), b3 = $('view3D');
+    if (!card || !host || !b3) return;
+    if (!window.CarViewer || !window.CarViewer.hasWebGL || !window.CarViewer.hasWebGL()) {
+      toast('这个设备/浏览器不支持 3D 渲染，已保留照片视图');
+      return;
+    }
+    if (!carViewer) {
+      try { carViewer = window.CarViewer.create(host, {}); } catch (e) { carViewer = null; }
+    }
+    if (!carViewer) { toast('3D 初始化失败，已保留照片视图'); return; }
+    card.classList.add('mode-3d');
+    b3.classList.add('active');
+    var b45 = $('view45'), bTop = $('viewTop');
+    if (b45) b45.classList.remove('active');
+    if (bTop) bTop.classList.remove('active');
+    carViewer.resize();
+    carViewer.reset();
+    window.__carViewer3D = carViewer;   // 便于排障/自检，不影响功能
+  }
+
   function bindViewSwitch() {
     var img = $('heroCarImg');
     var card = $('tireCard');
     var b45 = $('view45');
     var bTop = $('viewTop');
+    var b3 = $('view3D');
     if (!img || !card || !b45 || !bTop) return;
     b45.addEventListener('click', function () {
+      exit3D();
       img.src = img.getAttribute('data-angle') || './car-3d.png';
       card.classList.remove('top-view');
       b45.classList.add('active');
       bTop.classList.remove('active');
     });
     bTop.addEventListener('click', function () {
+      exit3D();
       img.src = img.getAttribute('data-top') || './car-top.png';
       card.classList.add('top-view');
       bTop.classList.add('active');
       b45.classList.remove('active');
     });
+    if (b3) b3.addEventListener('click', function () {
+      if (card.classList.contains('mode-3d')) { exit3D(); }
+      else { enter3D(); }
+    });
+    window.addEventListener('resize', function () { if (carViewer) carViewer.resize(); });
   }
 
   /* ===== 车模 3D 拖拽旋转 =====
@@ -688,6 +725,7 @@
     }
 
     function onDown(e) {
+      if (card && card.classList.contains('mode-3d')) return;   // 3D 模式下由 Three.js 接管
       var p = toPoint(e);
       dragging = true; axisLocked = false; vertical = false;
       startX = p.clientX; startY = p.clientY;
@@ -759,7 +797,7 @@
     }
 
     // 双击复位；切换 45°/俯视 时也回正，避免俯视图带着歪角度
-    stage.addEventListener('dblclick', reset);
+    stage.addEventListener('dblclick', function () { if (!card.classList.contains('mode-3d')) reset(); });
     ['view45', 'viewTop'].forEach(function (id) {
       var b = $(id);
       if (b) b.addEventListener('click', function () { setTimeout(reset, 0); });
