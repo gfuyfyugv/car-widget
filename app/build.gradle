@@ -10,8 +10,8 @@ android {
         applicationId "com.shaohua.carwidget"
         minSdk 24
         targetSdk 34
-        versionCode 9
-        versionName "8.0"
+        versionCode 10
+        versionName "9.0"
     }
 
     // 固定 debug keystore：避免 CI 每次重新生成随机签名，导致覆盖安装时报「签名不一致」
