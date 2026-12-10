@@ -632,6 +632,145 @@
     });
   }
 
+  /* ===== 车模 3D 拖拽旋转 =====
+   * 前提说明：素材只有两张单视角 2D 渲染图（car-3d.png 45°/ car-top.png 俯视），
+   * 没有多视角序列帧、也没有 GLB 模型，所以这里做的是「有限角度的透视转台」，
+   * 不是真正的 360° 模型旋转：
+   *   横向拖动 → rotateY（±34°，越界走 30% 位移做橡皮筋）
+   *   纵向拖动 → rotateX（±9°，松手自动回正）
+   * 松手带惯性滑行并停在当前角度，双击复位。
+   * 高光扫过 + 地面投影反向偏移，用来补足「平面照片」缺失的体积感。
+   */
+  function bindCarRotate() {
+    var stage = $('stageVisual');
+    var layer = $('stage3d');
+    var spec = $('stageSpec');
+    var shadow = $('stageShadow');
+    var hint = $('rotateHint');
+    var card = $('tireCard');
+    if (!stage || !layer) return;
+
+    var MAX_Y = 34;        // 横向最大转角
+    var MAX_X = 9;         // 纵向最大俯仰
+    var DRAG_Y = 0.42;     // 每像素拖动对应的角度
+    var ry = 0, rx = 0;    // 当前角度
+    var vy = 0;            // 横向角速度（度/帧）
+    var dragging = false, axisLocked = false, vertical = false;
+    var startX = 0, startY = 0, baseRy = 0, baseRx = 0;
+    var lastX = 0, lastT = 0, raf = 0, hinted = false;
+
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    // 超过上限后只跟 30% 位移，做出「拉不动」的橡皮筋手感
+    function rubber(d, limit) {
+      var a = Math.abs(d);
+      return a <= limit ? d : (d > 0 ? 1 : -1) * (limit + (a - limit) * 0.3);
+    }
+
+    function apply() {
+      layer.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+      layer.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+      if (spec) spec.style.setProperty('--spec', (-ry * 1.35).toFixed(2) + '%');
+      if (shadow) {
+        shadow.style.setProperty('--shx', (-ry * 1.05).toFixed(1) + 'px');
+        shadow.style.setProperty('--shs', (1 - Math.min(Math.abs(ry), MAX_Y) / 230).toFixed(3));
+      }
+    }
+
+    function reset() {
+      ry = 0; rx = 0; vy = 0;
+      cancelAnimationFrame(raf);
+      apply();
+    }
+
+    function toPoint(e) {
+      var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+      return { clientX: t.clientX || 0, clientY: t.clientY || 0 };
+    }
+
+    function onDown(e) {
+      var p = toPoint(e);
+      dragging = true; axisLocked = false; vertical = false;
+      startX = p.clientX; startY = p.clientY;
+      baseRy = ry; baseRx = rx;
+      lastX = p.clientX; lastT = Date.now();
+      vy = 0;
+      cancelAnimationFrame(raf);
+      stage.classList.add('dragging');
+      if (hint && !hinted) { hint.classList.add('hide'); hinted = true; }
+    }
+
+    function onMove(e) {
+      if (!dragging) return;
+      var p = toPoint(e);
+      var dx = p.clientX - startX;
+      var dy = p.clientY - startY;
+      // 首帧判定方向：纵向手势让给页面滚动，不抢
+      if (!axisLocked) {
+        if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+        axisLocked = true;
+        if (Math.abs(dy) > Math.abs(dx) * 1.2) { vertical = true; endDrag(); return; }
+      }
+      if (vertical) return;
+      ry = clamp(rubber(baseRy - dx * DRAG_Y, MAX_Y), -(MAX_Y + 12), MAX_Y + 12);
+      rx = clamp(rubber(baseRx + dy * 0.10, MAX_X), -(MAX_X + 5), MAX_X + 5);
+      var now = Date.now();
+      var dt = now - lastT;
+      if (dt > 0) vy = (-(p.clientX - lastX) * DRAG_Y) / dt * 16;
+      lastX = p.clientX; lastT = now;
+      apply();
+    }
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if (vertical) { vy = 0; return; }
+      var glide = function () {
+        if (dragging) return;
+        vy *= 0.94;
+        if (Math.abs(vy) < 0.05) vy = 0;
+        if (ry > MAX_Y) ry += (MAX_Y - ry) * 0.16;         // 越界回弹
+        else if (ry < -MAX_Y) ry += (-MAX_Y - ry) * 0.16;
+        else ry += vy;
+        ry = clamp(ry, -(MAX_Y + 12), MAX_Y + 12);
+        rx += (0 - rx) * 0.12;                              // 俯仰回正
+        if (Math.abs(rx) < 0.06) rx = 0;
+        apply();
+        var settleY = Math.abs(ry) > MAX_Y + 0.15;
+        if (vy !== 0 || settleY || rx !== 0) raf = requestAnimationFrame(glide);
+      };
+      raf = requestAnimationFrame(glide);
+    }
+
+    if ('onpointerdown' in window) {
+      stage.addEventListener('pointerdown', onDown);
+      stage.addEventListener('pointermove', onMove);
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+    } else {
+      // 老 WebView 兜底：触屏 + 鼠标各一套
+      stage.addEventListener('touchstart', onDown, { passive: true });
+      stage.addEventListener('touchmove', onMove, { passive: true });
+      stage.addEventListener('touchend', endDrag);
+      stage.addEventListener('touchcancel', endDrag);
+      stage.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', endDrag);
+    }
+
+    // 双击复位；切换 45°/俯视 时也回正，避免俯视图带着歪角度
+    stage.addEventListener('dblclick', reset);
+    ['view45', 'viewTop'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener('click', function () { setTimeout(reset, 0); });
+    });
+    if (card) card.addEventListener('click', function (e) {
+      if (e.target === stage || e.target === layer) { /* 空白处点击不做事，留给拖拽 */ }
+    });
+
+    apply();
+  }
+
   // 底部 Tab：首页→顶部、车辆→车模卡、快捷→快捷控制区、我的→设置弹层
   function bindTabs() {
     var defs = [
@@ -842,6 +981,7 @@
     });
 
     bindViewSwitch();
+    bindCarRotate();
     bindTabs();
     bindExtras();
 
