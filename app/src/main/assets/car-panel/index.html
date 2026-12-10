@@ -33,17 +33,49 @@
 
   <main>
 
-    <!-- 大标题 + 车牌胶囊 -->
-    <section class="intro">
-      <h1 class="intro-title" id="heroModel">艾瑞泽8 PRO</h1>
-      <p class="intro-sub" id="updateTime">等待连接</p>
-      <div class="plate-row">
-        <div class="plate-capsule">
-          <span class="plate-text" id="plateText">皖L99P66</span>
-          <span class="plate-sep"></span>
-          <span class="plate-model">艾瑞泽8 PRO</span>
-          <button id="btnPlateEdit" class="plate-edit" type="button">✎ 编辑</button>
+    <!-- 车型条：压缩成一行，把首屏让给 3D 车模 -->
+    <section class="hero-bar">
+      <div class="hero-info">
+        <h1 class="hero-name" id="heroModel">艾瑞泽8 PRO</h1>
+        <p class="hero-sub" id="updateTime">等待连接</p>
+      </div>
+      <div class="plate-capsule">
+        <span class="plate-text" id="plateText">皖L99P66</span>
+        <button id="btnPlateEdit" class="plate-edit" type="button" aria-label="编辑车牌">✎</button>
+      </div>
+    </section>
+
+    <!-- 3D 车模舞台：首屏主体，左右拖动旋转（#tireCard 沿用为容器，.tp-* 为胎压节点） -->
+    <section class="stage-card" id="tireCard">
+      <div class="stage-head">
+        <span class="card-eyebrow"><i class="dot-sm"></i>动态车模</span>
+        <div class="view-switch">
+          <button id="view45" class="view-btn active" type="button" aria-label="45 度视角">45°</button>
+          <button id="viewTop" class="view-btn" type="button" aria-label="俯视视角">俯视</button>
         </div>
+      </div>
+      <div class="stage-visual" id="stageVisual">
+        <div class="stage-3d" id="stage3d">
+          <img id="heroCarImg" class="stage-car" src="./car-3d.png" data-angle="./car-3d.png" data-top="./car-top.png" alt="艾瑞泽8 PRO 车模" draggable="false">
+        </div>
+        <div class="stage-spec" id="stageSpec" aria-hidden="true"></div>
+        <div class="stage-shadow" id="stageShadow" aria-hidden="true"></div>
+        <div class="tp tp-fl" data-pos="左前"><span class="tp-val">--</span><span class="tp-pos">左前</span></div>
+        <div class="tp tp-fr" data-pos="右前"><span class="tp-val">--</span><span class="tp-pos">右前</span></div>
+        <div class="tp tp-rl" data-pos="左后"><span class="tp-val">--</span><span class="tp-pos">左后</span></div>
+        <div class="tp tp-rr" data-pos="右后"><span class="tp-val">--</span><span class="tp-pos">右后</span></div>
+        <div class="rotate-hint" id="rotateHint">‹ 左右拖动旋转 ›</div>
+      </div>
+      <div class="stage-tags" id="statusTags">
+        <span class="stage-tag">车门 <b>--</b></span>
+        <span class="stage-tag">车窗 <b>--</b></span>
+        <span class="stage-tag">天窗 <b>--</b></span>
+        <span class="stage-tag">机盖 <b>--</b></span>
+      </div>
+      <div class="stage-banner warn" id="statusBanner">
+        <span class="banner-ico">!</span>
+        <span class="banner-text">等待车况数据 · 连接后自动刷新</span>
+        <span class="banner-arrow">›</span>
       </div>
     </section>
 
@@ -87,41 +119,6 @@
         <span class="mileage-val" id="mileageValue">--</span>
       </div>
       <div class="location-row" id="locationText"></div>
-    </section>
-
-    <!-- 大幅车模展示卡：视觉主体（#tireCard 复用为容器，四个 .tp-* 为胎压数据节点） -->
-    <section class="stage-card" id="tireCard">
-      <div class="stage-head">
-        <span class="card-eyebrow"><i class="dot-sm"></i>动态车模</span>
-        <div class="view-switch">
-          <button id="view45" class="view-btn active" type="button" aria-label="45 度视角">45°</button>
-          <button id="viewTop" class="view-btn" type="button" aria-label="俯视视角">俯视</button>
-        </div>
-      </div>
-      <div class="stage-visual">
-        <img id="heroCarImg" class="stage-car" src="./car-3d.png" data-angle="./car-3d.png" data-top="./car-top.png" alt="艾瑞泽8 PRO 车模">
-        <div class="tp tp-fl" data-pos="左前"><span class="tp-val">--</span><span class="tp-pos">左前</span></div>
-        <div class="tp tp-fr" data-pos="右前"><span class="tp-val">--</span><span class="tp-pos">右前</span></div>
-        <div class="tp tp-rl" data-pos="左后"><span class="tp-val">--</span><span class="tp-pos">左后</span></div>
-        <div class="tp tp-rr" data-pos="右后"><span class="tp-val">--</span><span class="tp-pos">右后</span></div>
-      </div>
-      <div class="stage-tags" id="statusTags">
-        <span class="stage-tag">车门 <b>--</b></span>
-        <span class="stage-tag">车窗 <b>--</b></span>
-        <span class="stage-tag">天窗 <b>--</b></span>
-        <span class="stage-tag">机盖 <b>--</b></span>
-      </div>
-      <div class="stage-banner warn" id="statusBanner">
-        <span class="banner-ico">!</span>
-        <span class="banner-text">等待车况数据 · 连接后自动刷新</span>
-        <span class="banner-arrow">›</span>
-      </div>
-      <div class="stage-actions">
-        <span class="mini-chip">车辆控制</span>
-        <span class="mini-chip">胎压隐藏</span>
-        <span class="mini-chip">解锁</span>
-        <span class="mini-chip">车窗</span>
-      </div>
     </section>
 
     <!-- 车辆状态详情 -->
