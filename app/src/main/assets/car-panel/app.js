@@ -788,7 +788,7 @@
         else toast('请在 Android App 内使用');
       });
     }
-    $('btnRefresh').addEventListener('click', load);
+    $('btnRefresh').addEventListener('click', function () { requestCloudRefresh(true); });
     $('btnSettings').addEventListener('click', openSettings);
     // 一键填入 Tailscale 固定地址，省得手动翻记录
     var presetBtn = $('btnPresetUrl');
@@ -850,11 +850,56 @@
         navigator.serviceWorker.register('./sw.js').catch(function () { /* 忽略 */ });
       });
     }
-    // 切回前台 / 窗口聚焦时立即刷新，避免停留在上次轮询的旧车况（如仍显示「已锁车」）
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
-    window.addEventListener('focus', function () { load(); });
+    // 切回前台 / 窗口聚焦：按需向奇瑞云拉一次最新车况（90 秒节流，避免频繁切 App 变成高频请求）
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) requestCloudRefresh(false); });
+    window.addEventListener('focus', function () { requestCloudRefresh(false); });
     load();
+    // 本机 HA 缓存的轻量轮询：只读本地 /api/states，不触发奇瑞云请求
     setInterval(load, 30 * 1000);
+  }
+
+  /* ===== 按需刷新 =====
+   * 平时后台由 HA 每 POLL_MINUTES(10分钟) 拉一次奇瑞云；
+   * 用户点刷新 / 切回前台时，才主动让 HA 立刻向奇瑞云拉一次最新车况。
+   * 节流 90 秒：连续点或频繁切 App 都不会变成高频请求，避免触发奇瑞风控。
+   */
+  var lastCloudRefreshAt = 0;
+  var CLOUD_REFRESH_MIN_GAP = 90 * 1000;
+
+  function requestCloudRefresh(manual) {
+    var now = Date.now();
+    // 节流窗口内：只读本机 HA 缓存，不再打奇瑞云
+    if (now - lastCloudRefreshAt < CLOUD_REFRESH_MIN_GAP) {
+      load();
+      if (manual) toast('刚刚已刷新，请稍候再试');
+      return;
+    }
+    var anchor = firstBy('range') || firstBy('mileage') || states[0] || null;
+    if (!anchor) {
+      // 还没有任何实体（首次/断连），先只读本地
+      load();
+      return;
+    }
+    lastCloudRefreshAt = now;
+    // 调 HA 的 homeassistant.update_entity：集成实体是 CoordinatorEntity，
+    // 其 async_update 会 await coordinator.async_request_refresh()，即立刻向奇瑞云拉一次。
+    var url = (APP ? '' : (normalizeUrl(settings.url) || (location.protocol + '//' + location.host)))
+      + '/api/services/homeassistant/update_entity';
+    var headers = { 'Content-Type': 'application/json' };
+    if (!APP) headers['Authorization'] = 'Bearer ' + settings.token;
+    fetch(url, {
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ entity_id: anchor.entity_id })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      // 给 HA 留出向奇瑞云拉取的时间，再读本机最新缓存
+      setTimeout(load, 1200);
+      setTimeout(load, 3000);
+    }).catch(function () {
+      // 按需刷新失败不影响主流程：回落到本地缓存
+      load();
+    });
+    load();
   }
 
   init();
