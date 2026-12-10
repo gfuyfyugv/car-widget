@@ -1,4 +1,4 @@
-var CACHE = 'car-panel-v9';
+var CACHE = 'car-panel-v10';
 var ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './car-3d.png', './car-top.png'];
 
 self.addEventListener('install', function (e) {
