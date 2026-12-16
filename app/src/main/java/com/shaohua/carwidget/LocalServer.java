@@ -201,6 +201,7 @@ public final class LocalServer implements Runnable {
         if (p.endsWith(".js")) return "application/javascript; charset=utf-8";
         if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/manifest+json; charset=utf-8";
         if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".glb")) return "model/gltf-binary";
         if (p.endsWith(".svg")) return "image/svg+xml";
         return "application/octet-stream";
     }

@@ -215,6 +215,43 @@ main{padding-top:4px}
 .rotate-hint.hide{opacity:0}
 /* 俯视图是竖版线框图，容器加高、背景纯黑 */
 .stage-card.top-view .stage-visual{height:340px;background:#000}
+
+/* ===== 真 3D 车模（car-viewer.js 加载完成后给 .stage-visual 加 .webgl-ready） ===== */
+.car-canvas{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  opacity:0;transition:opacity .35s ease;pointer-events:none;
+}
+.stage-visual.webgl-ready .car-canvas{opacity:1}
+/* 3D 自己会转，禁用 2D 层的 CSS 透视旋转与照片扫描高光 */
+.stage-visual.webgl-ready .stage-3d{transform:none;transition:none}
+.stage-visual.webgl-ready .stage-car{opacity:0;visibility:hidden}
+.stage-visual.webgl-ready .stage-spec,
+.stage-visual.webgl-ready .stage-shadow{display:none}
+/* 3D 模式下只保留很轻的暗角，避免把车漆压暗 */
+.stage-visual.webgl-ready::after{
+  background:radial-gradient(ellipse 92% 88% at 50% 52%,rgba(0,0,0,0) 74%,rgba(0,0,0,.30) 100%);
+}
+.stage-card.top-view .stage-visual.webgl-ready{
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 58%,rgba(255,198,92,.05) 0%,rgba(255,198,92,0) 72%),
+    #060708;
+}
+/* 3D 加载提示 */
+.car-loading{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  display:none;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;
+  font-size:11px;color:rgba(255,255,255,.72);white-space:nowrap;
+  background:rgba(12,14,18,.58);border:.5px solid rgba(255,255,255,.12);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  pointer-events:none;
+}
+.stage-visual.webgl-loading .car-loading{display:flex}
+.car-spin{
+  width:12px;height:12px;border-radius:50%;flex:none;
+  border:1.5px solid rgba(255,255,255,.22);border-top-color:var(--amber);
+  animation:carSpin .8s linear infinite;
+}
+@keyframes carSpin{to{transform:rotate(360deg)}}
 .tp{
   position:absolute;z-index:4;min-width:50px;padding:5px 7px;border-radius:11px;text-align:center;
   background:rgba(12,14,18,.62);border:.5px solid rgba(255,255,255,.15);

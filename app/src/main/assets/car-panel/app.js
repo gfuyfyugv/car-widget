@@ -623,12 +623,14 @@
       card.classList.remove('top-view');
       b45.classList.add('active');
       bTop.classList.remove('active');
+      if (window.CarViewer3D && CarViewer3D.isActive()) CarViewer3D.setView('45');
     });
     bTop.addEventListener('click', function () {
       img.src = img.getAttribute('data-top') || './car-top.png';
       card.classList.add('top-view');
       bTop.classList.add('active');
       b45.classList.remove('active');
+      if (window.CarViewer3D && CarViewer3D.isActive()) CarViewer3D.setView('top');
     });
   }
 
@@ -688,6 +690,8 @@
     }
 
     function onDown(e) {
+      // 真 3D 车模接管后，2D 的 CSS 旋转逻辑完全让位
+      if (window.CarViewer3D && CarViewer3D.isActive()) return;
       var p = toPoint(e);
       dragging = true; axisLocked = false; vertical = false;
       startX = p.clientX; startY = p.clientY;
@@ -759,7 +763,10 @@
     }
 
     // 双击复位；切换 45°/俯视 时也回正，避免俯视图带着歪角度
-    stage.addEventListener('dblclick', function () { reset(); });
+    stage.addEventListener('dblclick', function () {
+      if (window.CarViewer3D && CarViewer3D.isActive()) return;
+      reset();
+    });
     ['view45', 'viewTop'].forEach(function (id) {
       var b = $(id);
       if (b) b.addEventListener('click', function () { setTimeout(reset, 0); });
@@ -982,6 +989,16 @@
 
     bindViewSwitch();
     bindCarRotate();
+    // 真 3D 车模（GLB）：加载成功会自动盖住静态图；失败/无 WebGL 时保持原静态图与 2D 旋转
+    if (window.CarViewer3D && typeof CarViewer3D.init === 'function') {
+      CarViewer3D.init({
+        stage: $('stageVisual'),
+        canvas: $('carCanvas'),
+        loading: $('carLoading'),
+        hint: $('rotateHint'),
+        modelUrl: './car.glb'
+      });
+    }
     bindTabs();
     bindExtras();
 

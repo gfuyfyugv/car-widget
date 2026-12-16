@@ -56,7 +56,9 @@
       </div>
       <div class="stage-visual" id="stageVisual">
         <div class="stage-3d" id="stage3d">
+          <canvas id="carCanvas" class="car-canvas" aria-label="艾瑞泽8 PRO 三维车模"></canvas>
           <img id="heroCarImg" class="stage-car" src="./car-3d.png" data-angle="./car-3d.png" data-top="./car-top.png" alt="艾瑞泽8 PRO 车模" draggable="false">
+          <div class="car-loading" id="carLoading"><i class="car-spin"></i><span class="car-loading-text">3D 车模加载中…</span></div>
         </div>
         <div class="stage-spec" id="stageSpec" aria-hidden="true"></div>
         <div class="stage-shadow" id="stageShadow" aria-hidden="true"></div>
@@ -64,7 +66,7 @@
         <div class="tp tp-fr" data-pos="右前"><span class="tp-val">--</span><span class="tp-pos">右前</span></div>
         <div class="tp tp-rl" data-pos="左后"><span class="tp-val">--</span><span class="tp-pos">左后</span></div>
         <div class="tp tp-rr" data-pos="右后"><span class="tp-val">--</span><span class="tp-pos">右后</span></div>
-        <div class="rotate-hint" id="rotateHint">‹ 左右拖动旋转 ›</div>
+        <div class="rotate-hint" id="rotateHint">‹ 拖动旋转 · 双击复位 ›</div>
       </div>
       <div class="stage-tags" id="statusTags">
         <span class="stage-tag">车门 <b>--</b></span>
@@ -162,7 +164,7 @@
       <button class="btn ctrl-card"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 4h18v14H3V4zm2 2v10h5V6H5zm7 0v10h5V6h-5z" fill="currentColor"/></svg><span>车窗</span><small class="ctrl-state">--</small></button>
     </section>
 
-    <p class="disclaimer">非官方个人项目 · 数据来自你自己的 Home Assistant · 控制指令需二次确认</p>
+    <p class="disclaimer">非官方个人项目 · 数据来自你自己的 Home Assistant · 控制指令需二次确认<br>3D 车模：2023 Chery Arrizo 8 by Ddiaz Design（Sketchfab，CC BY-NC-SA 4.0）</p>
   </main>
 
   <!-- 底部 Tab：可用锚点导航 -->
@@ -247,6 +249,10 @@
   </div>
 
 </div>
+<script src="./three.min.js"></script>
+<script src="./GLTFLoader.js"></script>
+<script src="./RoomEnvironment.js"></script>
+<script src="./car-viewer.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
