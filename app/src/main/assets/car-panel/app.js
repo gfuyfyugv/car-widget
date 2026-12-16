@@ -489,6 +489,32 @@
    * 以下均为纯展示层增强，不改动任何数据获取、网络请求、原生桥接与控制逻辑。
    */
 
+  // 顶部时钟：HH:MM + 日期（每 10 秒校准一次）
+  function bindClock() {
+    var tEl = $('clockTime');
+    function tick() {
+      var d = new Date();
+      if (tEl) tEl.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      renderDateLine();
+    }
+    tick();
+    setInterval(tick, 10000);
+  }
+
+  // 首屏全屏车模：滑过首屏后才显示底部 Tab
+  function bindHeroScroll() {
+    var hero = $('homeHero');
+    if (!hero) return;
+    function update() {
+      var h = hero.offsetHeight || window.innerHeight || 1;
+      var y = window.scrollY || window.pageYOffset || 0;
+      document.body.classList.toggle('content-scroll', y > Math.max(70, h * 0.45));
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+
   // 日期行：如「12月9日 · 周三」
   function renderDateLine() {
     var el = $('dateText');
@@ -778,11 +804,11 @@
     apply();
   }
 
-  // 底部 Tab：首页→顶部、车辆→车模卡、快捷→快捷控制区、我的→设置弹层
+  // 底部 Tab：首页→顶部、车辆→状态卡、快捷→快捷控制区、我的→设置弹层
   function bindTabs() {
     var defs = [
       { id: 'tabHome', target: null },
-      { id: 'tabCar', target: 'tireCard' },
+      { id: 'tabCar', target: 'statusCard' },
       { id: 'tabQuick', target: 'quickSection' },
       { id: 'tabMine', target: null }
     ];
@@ -1001,6 +1027,8 @@
     }
     bindTabs();
     bindExtras();
+    bindClock();
+    bindHeroScroll();
 
     if ('serviceWorker' in navigator && !APP) {
       window.addEventListener('load', function () {

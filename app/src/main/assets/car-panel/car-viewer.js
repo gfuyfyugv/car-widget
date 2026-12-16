@@ -26,7 +26,7 @@
     ready: false,
     stage: null, canvas: null, loading: null, hint: null,
     renderer: null, scene: null, camera: null, model: null,
-    fitCam: null, corners: null, target: null, shadow: null,
+    fitCam: null, fitPts: null, fitMat: null, target: null, shadow: null,
     yaw: PRESETS['45'].yaw, pitch: PRESETS['45'].pitch, dist: 10,
     view: '45',
     w: 0, h: 0,
@@ -58,39 +58,43 @@
     cam.position.copy(dir).multiplyScalar(dist).add(cv.target);
     cam.lookAt(cv.target);
     cam.updateMatrixWorld(true);
-    cam.updateProjectionMatrix();
   }
 
-  // 给定俯仰角，在 360° 任意朝向下都不出画的最短距离
-  function fitDistanceForPitch(pitchDeg) {
-    var corners = cv.corners;
-    if (!corners || !cv.target) return 10;
-    var aspect = (cv.w > 0 && cv.h > 0) ? cv.w / cv.h : 1.23;
-    var cam = cv.fitCam || (cv.fitCam = new THREE.PerspectiveCamera(30, aspect, 0.1, 100));
-    cam.aspect = aspect; cam.near = 0.1; cam.far = 100; cam.fov = 30;
+  // 当前朝向下刚好不出画的最短距离：用采样后的车身实际顶点判断，任意角度都尽量占满画面
+  var FIT_X = 0.95, FIT_Y = 0.92;
+  function fitDistanceFor(yawDeg, pitchDeg) {
+    var pts = cv.fitPts;
+    if (!pts || !pts.length || !cv.target) return 10;
+    var aspect = (cv.w > 0 && cv.h > 0) ? cv.w / cv.h : 0.46;
+    var cam = cv.fitCam || (cv.fitCam = new THREE.PerspectiveCamera(30, aspect, 0.1, 300));
+    cam.aspect = aspect; cam.near = 0.1; cam.far = 300; cam.fov = 30;
     cam.updateProjectionMatrix();
-    var v = new THREE.Vector3();
-    function fitsOne(yawDeg, r) {
+    var m = cv.fitMat || (cv.fitMat = new THREE.Matrix4());
+    var e = m.elements;
+    function fits(r) {
       placeCamera(cam, yawDeg, pitchDeg, r);
-      for (var i = 0; i < corners.length; i++) {
-        v.copy(corners[i]).project(cam);
-        if (Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.91) return false;
+      m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var w = e[3] * p.x + e[7] * p.y + e[11] * p.z + e[15];
+        var x = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12];
+        var y = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13];
+        if (x > FIT_X * w || x < -FIT_X * w || y > FIT_Y * w || y < -FIT_Y * w) return false;
       }
       return true;
     }
-    var worst = 0;
-    for (var yaw = 0; yaw < 360; yaw += 15) {
-      var r = 5;
-      for (var i = 0; i < 40 && !fitsOne(yaw, r); i++) r *= 1.06;
-      // 找到能放下的最小半径
-      var lo = r / 1.06, hi = r, mid;
-      for (var k = 0; k < 14; k++) {
-        mid = (lo + hi) / 2;
-        if (fitsOne(yaw, mid)) hi = mid; else lo = mid;
-      }
-      if (hi > worst) worst = hi;
+    var r = 4;
+    for (var i = 0; i < 60 && !fits(r); i++) r *= 1.08;
+    var lo = r / 1.08, hi = r, mid;
+    for (var k = 0; k < 11; k++) {
+      mid = (lo + hi) / 2;
+      if (fits(mid)) hi = mid; else lo = mid;
     }
-    return worst;
+    return hi;
+  }
+
+  function updateDist() {
+    cv.dist = fitDistanceFor(cv.yaw, cv.pitch) * 1.015;
   }
 
   function applyCamera() {
@@ -126,13 +130,14 @@
       var e = 1 - Math.pow(1 - k, 3);   // easeOutCubic
       cv.yaw = a.y0 + (a.y1 - a.y0) * e;
       cv.pitch = a.p0 + (a.p1 - a.p0) * e;
-      cv.dist = a.d0 + (a.d1 - a.d0) * e;
-      if (k >= 1) { cv.yaw = a.y1; cv.pitch = a.p1; cv.dist = a.d1; cv.anim = null; }
+      updateDist();
+      if (k >= 1) { cv.yaw = a.y1; cv.pitch = a.p1; updateDist(); cv.anim = null; }
       else more = true;
     } else if (!cv.dragging && Math.abs(cv.yawVel) > 6) {
       cv.yaw += cv.yawVel * dt;
       cv.yawVel *= Math.exp(-3.4 * dt);   // 阻尼滑行
       if (Math.abs(cv.yawVel) <= 6) cv.yawVel = 0;
+      updateDist();
       more = true;
     } else {
       cv.yawVel = 0;
@@ -150,13 +155,10 @@
     var delta = ((yaw1 - y0) % 360 + 540) % 360 - 180;   // 走最短路径
     var p0 = cv.pitch;
     cv.yawVel = 0;
-    // 动画期间用两个俯仰角下较大的那个取景距离，避免切到一半被裁
-    var d1 = Math.max(fitDistanceForPitch(pitch1), fitDistanceForPitch(p0)) * 1.015;
     cv.anim = {
       t0: now(), dur: dur || 560,
       y0: y0, y1: y0 + delta,
-      p0: p0, p1: pitch1,
-      d0: cv.dist, d1: d1
+      p0: p0, p1: pitch1
     };
     schedule();
   }
@@ -189,8 +191,8 @@
       cv.camera.updateProjectionMatrix();
     }
     if (cv.ready) {
-      if (cv.anim) cv.anim.d1 = fitDistanceForPitch(cv.anim.p1) * 1.015;
-      else cv.dist = fitDistanceForPitch(cv.pitch) * 1.015;
+      if (cv.camera) cv.camera.updateProjectionMatrix();
+      updateDist();
       renderNow();
     }
   }
@@ -243,6 +245,7 @@
     var inst = (-dx * DRAG_YAW) / dt * 1000;
     cv.yawVel = cv.yawVel * 0.55 + inst * 0.45;
     cv.lastX = e.clientX; cv.lastY = e.clientY; cv.lastT = t;
+    updateDist();
     renderNow();
   }
 
@@ -340,14 +343,27 @@
       }
     });
 
-    var corners = [];
-    var mn = box.min, mx = box.max;
-    for (var xi = 0; xi < 2; xi++) for (var yi = 0; yi < 2; yi++) for (var zi = 0; zi < 2; zi++) {
-      corners.push(new THREE.Vector3(xi ? mx.x : mn.x, yi ? mx.y : mn.y, zi ? mx.z : mn.z));
+    // 取景采样点：遍历网格顶点、按全局步长抽样到 ~900 个点，比包围盒角点更贴合车身轮廓
+    var meshes = [], total = 0;
+    model.traverse(function (o) {
+      if (!o.isMesh || !o.geometry) return;
+      var pos = o.geometry.attributes && o.geometry.attributes.position;
+      if (!pos || !pos.count) return;
+      meshes.push(o); total += pos.count;
+    });
+    var pts = [], vtx = new THREE.Vector3();
+    var stride = Math.max(1, Math.floor(total / 900));
+    for (var mi = 0; mi < meshes.length; mi++) {
+      var mesh = meshes[mi], pos = mesh.geometry.attributes.position;
+      for (var i = 0; i < pos.count; i += stride) {
+        vtx.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        pts.push(vtx.clone());
+      }
     }
     return {
-      corners: corners,
-      target: new THREE.Vector3(0, box.min.y + (box.max.y - box.min.y) * 0.42, 0)
+      pts: pts,
+      // 目标点略抬高 → 车在竖屏里落在画面中下部，上方给 HUD 留白，像停在展厅地面
+      target: new THREE.Vector3(0, box.min.y + (box.max.y - box.min.y) * 0.42 + 0.55, 0)
     };
   }
 
@@ -364,7 +380,7 @@
       if (!model) { fail('empty model'); return; }
       var info = normalizeModel(model, cv.renderer);
       cv.model = model;
-      cv.corners = info.corners;
+      cv.fitPts = info.pts;
       cv.target = info.target;
       cv.scene.add(model);
 
@@ -372,8 +388,10 @@
       var p = PRESETS[cv.view] || PRESETS['45'];
       cv.yaw = p.yaw; cv.pitch = p.pitch;
       resize();
-      if (!cv.w) { cv.w = cv.stage.clientWidth || 360; cv.h = cv.stage.clientHeight || 298; cv.camera.aspect = cv.w / cv.h; cv.camera.updateProjectionMatrix(); }
-      cv.dist = fitDistanceForPitch(cv.pitch) * 1.015;
+      if (!cv.w) { cv.w = cv.stage.clientWidth || 360; cv.h = cv.stage.clientHeight || 298; }
+      cv.camera.aspect = cv.w / cv.h;
+      cv.camera.updateProjectionMatrix();
+      updateDist();
       cv.ready = true;
       renderNow();
       // 再多渲染一帧确保贴图/编译完成后再揭开，避免闪烁
