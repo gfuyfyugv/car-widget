@@ -1,5 +1,5 @@
-var CACHE = 'car-panel-v17';
-var ASSETS = ['./', './index.html', './styles.css', './app.js', './car-viewer.js', './three.min.js', './GLTFLoader.js', './RoomEnvironment.js', './car.glb', './manifest.webmanifest', './icon-192.png', './icon-512.png', './car-3d.png', './car-top.png'];
+var CACHE = 'car-panel-v18';
+var ASSETS = ['./', './index.html', './styles.css', './app.js', './car-viewer.js', './three.min.js', './GLTFLoader.js', './RoomEnvironment.js', './car.glb', './gunslinger.glb', './manifest.webmanifest', './icon-192.png', './icon-512.png', './car-3d.png', './car-top.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }));
