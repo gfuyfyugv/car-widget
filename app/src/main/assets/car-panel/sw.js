@@ -1,4 +1,4 @@
-var CACHE = 'car-panel-v19';
+var CACHE = 'car-panel-v20';
 var ASSETS = ['./', './index.html', './styles.css', './app.js', './car-viewer.js', './three.min.js', './GLTFLoader.js', './RoomEnvironment.js', './car.glb', './gunslinger.glb', './manifest.webmanifest', './icon-192.png', './icon-512.png', './car-3d.png', './car-top.png'];
 
 self.addEventListener('install', function (e) {

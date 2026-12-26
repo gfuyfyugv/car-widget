@@ -37,7 +37,7 @@
   var states = [];
   var demo = false;
   var lastOk = 0;
-  var pendingAction = null;
+  var actionBusy = false;
 
   var $ = function (id) { return document.getElementById(id); };
   // App 内嵌模式：WebView 通过本地代理访问 HA，令牌由原生注入，页面无需令牌
@@ -68,12 +68,13 @@
     return DEFAULT_GROUPS;
   }
 
-  function toast(msg) {
+  function toast(msg, sticky) {
     var el = $('toast');
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+    // sticky 用于「正在发送」提示：一直显示到请求返回后再被结果提示替换
+    if (!sticky) toast._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
   }
 
   function setPill(text, cls) {
@@ -466,7 +467,7 @@
     container.querySelectorAll('[data-action]').forEach(function (node) {
       node.addEventListener('click', function () {
         var def = controlDefs().find(function (x) { return x.id === node.getAttribute('data-action'); });
-        if (def) askConfirm(def);
+        if (def) runAction(def);
       });
     });
   }
@@ -890,24 +891,21 @@
     enhanceControls();
   }
 
-  function askConfirm(def) {
-    pendingAction = def;
-    $('confirmText').textContent = '将向你的 Home Assistant 发送：' + def.label + '（' + def.entity + '）。请确认车辆周围安全。';
-    $('confirmMask').classList.remove('hidden');
-  }
-
-  function doAction() {
-    if (!pendingAction) return;
-    var d = pendingAction;
-    pendingAction = null;
-    $('confirmMask').classList.add('hidden');
+  // 点控车按钮直接下发，不再弹二次确认框；用提示条反馈发送中/成功/失败。
+  function runAction(d) {
+    if (!d) return;
+    if (actionBusy) { toast('上一条指令还在发送，请稍候…'); return; }
+    actionBusy = true;
+    toast('正在发送：' + d.label + '…', true);
     api('/api/services/' + d.domain + '/' + d.service, {
       method: 'POST',
       body: JSON.stringify({ entity_id: d.entity })
     }).then(function () {
-      toast('指令已发送');
+      actionBusy = false;
+      toast('已发送：' + d.label);
       setTimeout(load, 1500);
     }).catch(function (e) {
+      actionBusy = false;
       lastErrorFor(d.entity).then(function (reason) {
         toast('发送失败：' + (reason || e.message));
       });
@@ -992,8 +990,6 @@
       toast('已填入固定地址');
     });
     $('btnCloseSettings').addEventListener('click', function () { $('settingsMask').classList.add('hidden'); });
-    $('btnCancel').addEventListener('click', function () { $('confirmMask').classList.add('hidden'); pendingAction = null; });
-    $('btnConfirm').addEventListener('click', doAction);
     $('settingsMask').addEventListener('click', function (e) {
       if (e.target === $('settingsMask')) $('settingsMask').classList.add('hidden');
     });
