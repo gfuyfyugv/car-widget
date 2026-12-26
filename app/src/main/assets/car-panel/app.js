@@ -101,10 +101,30 @@
     return fetch(base + path, opts).then(function (r) {
       if (r.status === 401) throw new Error('令牌无效或已过期');
       if (r.status === 404) throw new Error('接口不存在，请检查 HA 地址');
-      if (!r.ok) throw new Error('请求失败 HTTP ' + r.status);
+      if (!r.ok) {
+        // HA 服务异常可能返回 JSON（{"message":"..."} 或本机代理的 {"error":"..."}）
+        // 或纯文本 500；能解析出原因就透传，否则保留 HTTP 状态。
+        return r.text().then(function (body) {
+          var msg = '';
+          try {
+            var parsed = JSON.parse(body);
+            if (parsed) msg = parsed.message || parsed.error || '';
+          } catch (err) { /* 非 JSON 响应 */ }
+          throw new Error(msg || ('请求失败 HTTP ' + r.status));
+        });
+      }
       var ct = r.headers.get('content-type') || '';
       return ct.indexOf('json') >= 0 ? r.json() : r.text();
     });
+  }
+
+  // 控车失败时 HA 只回 HTTP 500；集成把云端 resultCode/resultMessage 写进被操作
+  // 实体的 last_error 属性，这里读回来展示真实原因（如 5003 车辆离线）。
+  function lastErrorFor(entityId) {
+    return api('/api/states/' + entityId).then(function (st) {
+      var attrs = (st && st.attributes) || {};
+      return typeof attrs.last_error === 'string' ? attrs.last_error : '';
+    }).catch(function () { return ''; });
   }
 
   function safeText(s) {
@@ -888,7 +908,9 @@
       toast('指令已发送');
       setTimeout(load, 1500);
     }).catch(function (e) {
-      toast('发送失败：' + e.message);
+      lastErrorFor(d.entity).then(function (reason) {
+        toast('发送失败：' + (reason || e.message));
+      });
     });
   }
 
